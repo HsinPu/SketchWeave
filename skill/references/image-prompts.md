@@ -1,63 +1,99 @@
-# 插圖提示詞模板（白板手繪）
+# 生圖引導：怎麼讓 agent 生出「好看、可用」的白板插圖
 
-SketchWeave 的畫面來自一張插圖：引擎只會「把圖畫出來」，所以圖的美術決定成片好不好看。
-下面是實際用過、能穩定生出可用線稿的提示詞模板（英文，貼給 image_generate 或你的生圖工具）。
+SketchWeave 只會把圖畫出來，**圖的美術決定成片**。這份文件是給 agent 的生圖流程：
+先寫 brief → 選風格 preset → 套模板 → 用 vision 檢查 → 不合格就照「失敗對照表」改提示詞重生。
 
-## 通用模板
+> 工具：`image_generate`（MiniMax `image-01`，純文生圖；`aspect_ratio` 只有 `portrait` 9:16、`landscape` 16:9、`square` 1:1；9:16 出 720×1280，一次一張約 10–15 秒）。
+> 用別的模型也可以，模板照用。
 
-```text
-Minimal hand-drawn doodle illustration on warm cream beige paper background (#F5EBD7),
-dark grey sketchy ink outlines, only a few small accents in red, orange and blue.
-Two clearly separated clusters with big empty space between them, <vertical|horizontal> composition:
-<主體 A：一句話描述，含位置與內容>
-<主體 B：一句話描述>
-Flat 2D, Notion-style doodle, clean, generous whitespace.
-No text, no letters, no numbers, no labels, no watermark, no 3D, no photorealism.
+## 1. 先寫「圖 brief」（每次生圖前 30 秒）
+
+```
+幕：<sceneId>
+核心意思：<一句話>
+元素（2–4 個，依出場順序）：
+  1. <名詞> — <在做什麼／表情／大小> — 位置 <上/中/下 or 左/右>
+  2. ...
+不要出現：文字、數字、標籤、其他主題
 ```
 
-重點：
+規則：
 
-- **主體一個一句**，並寫明「clearly separated / big empty space」→ autoregion 才切得開。
-- 想要 N 個元素就寫 N 個 cluster，不要寫「a scene with many things」。
-- 比例用 `aspect_ratio`（9:16 用 portrait，16:9 用 landscape），不要靠文字描述比例。
+- 一幕 **2–4 個元素**，每個元素都要有「動作或表情」，不要只是一個名詞。
+- 元素之間要**分開**（後面 autoregion 才切得開）；彼此重疊的主體請改構圖，別硬塞。
+- 只畫这一幕要講的東西，不要背景故事。
 
-## 主題範例（可直接改）
+## 2. 選風格 preset（挑一個，整支影片用同一個）
 
-**黑板＋機器人（AI 做數學）**
-
-```text
-... vertical composition: in the upper part, a small freestanding chalkboard on a wooden easel,
-its surface covered only with abstract wavy squiggles, a triangle, a circle and a rising curve graph
-(NO letters, NO digits, NO characters, no boxed symbols); in the lower part, a friendly boxy robot
-holding a small piece of chalk up in one hand.
-```
-
-**質數螺旋＋流體波浪（數學難題）**
+**A. 馬克筆塗鴉（預設，最穩、最好看）**
 
 ```text
-... vertical composition: the upper cluster is a loose spiral made of many small dots,
-with a few dots enlarged and coloured red; the lower cluster is a smooth flow of curved
-stream lines sweeping around a small circle, with two small swirls.
+Hand-drawn whiteboard explainer illustration, bold dark charcoal marker outlines with confident
+uniform line weight, flat muted color fills, on warm cream paper. <SCENE: 每個元素一句，含位置與動作>.
+Small decorative details: tiny stars, dashes, a soft ground line. Limited palette: charcoal, cream,
+coral red, mustard yellow, teal. Flat 2D editorial doodle, generous whitespace,
+<vertical|horizontal> composition. No text, no letters, no numbers, no labels, no watermark,
+no 3D, no gradients, no photorealism.
 ```
 
-**放大鏡＋打勾與警告（審查）**
+**B. 水墨＋淡彩（漂亮但要有心理準備：大色塊會讓上色段變慢）**
 
 ```text
-... a large magnifying glass hovering over a sheet of paper that has wavy scribble lines;
-on the paper a big bold check mark and beside it a small warning triangle.
+Ink-and-watercolour explainer illustration: loose brush-pen line art in dark charcoal ink with
+visible stroke texture, soft watercolour washes in coral red, mustard yellow and teal, warm cream
+paper background, subtle paper grain. <SCENE>. Hand-drawn storybook feel, rich details, lots of
+clean negative space, <vertical|horizontal> composition. No text, no letters, no numbers, no labels,
+no watermark, no 3D, no photorealism.
 ```
 
-## 生圖檢查清單（產圖後放大看）
+- 用 B 時：色塊要**淡、面積小**；大片深色（深海底、夜空）會被當成墨線，起筆段會變成大塊黑。
+- 想要「乾淨線稿」風：把 A 的 `flat muted color fills` 拿掉，改成 `white paper, line art only`。
 
-- [ ] 沒有任何文字、字母、數字、標籤、招牌；模型很愛偷加「偽文字」→ 放大檢查，出現就重生並在提示詞加 `(NO letters, NO digits, NO characters, no boxed symbols)`
-- [ ] 背景是單一暖米黃、沒有紋理或漸層（紙色會由四角取樣，雜背景會讓 paper auto 失效）
-- [ ] 墨線深色、清楚、粗細均勻（引擎靠這層墨線抽骨架，太淡會畫不出來）
-- [ ] 主體彼此分開、中間留大空白（否則 autoregion 會把兩個元素黏成一框）
-- [ ] 色塊可以有，但不要整片深色（bloom 上色是「由墨線往外」，深色大色塊會拖很久）
-- [ ] 長邊 1280–1920 就夠；9:16 輸出用 9:16 構圖、16:9 用 16:9
-- [ ] 主體別貼邊（引擎會加 4.5% 邊界與字幕帶，貼邊會被裁到）
+實際生成範例：`style-samples/preset-a-marker.jpg`（A）、`style-samples/preset-b-watercolour.jpg`（B）。
 
-## 用自己的圖也可以
+## 3. 把 brief 套進模板（實際用的句子）
+
+```text
+<風格句>  One rich little scene: <元素 1 描述>, <元素 2 描述>, and <元素 3 描述>.
+Small decorative details: <2–3 個小裝飾>. Limited palette: charcoal, cream, coral red, mustard yellow, teal.
+Flat 2D editorial doodle, generous whitespace, vertical composition.
+No text, no letters, no numbers, no labels, no watermark, no 3D, no gradients, no photorealism.
+```
+
+範例（大腦 → 眼睛／燈泡 → 鉛筆）：
+
+```text
+... One rich little scene: a cute doodle brain in the upper part, two bold curved arrows leaving it
+— left to a big friendly eye, right to a glowing lightbulb — and a large pencil drawing a wavy line
+at the bottom. Small decorative details: tiny stars, dashes, a soft ground line. ...
+```
+
+## 4. 生完先用 vision 檢查（逐條）
+
+- [ ] **線深色、粗、連續**（引擎靠這層墨線抽骨架；細灰線會讓筆跡斷斷續續）
+- [ ] **沒有文字／字母／數字／標籤**（模型很愛偷加偽文字，一定要放大看）
+- [ ] 主體 2–4 個、彼此分開、中間有明顯留白
+- [ ] 背景單一暖米黃、沒有紋理或漸層（`--paper auto` 由四角取樣）
+- [ ] 主體不貼邊（渲染會留 4.5% 邊界＋字幕帶）
+- [ ] 配色 ≤ 3 個強調色、色塊平塗或很淡的渲染
+- [ ] 有「設計感」：有小裝飾（星點、短線、地面線）、粗細一致、不是散落的 icon
+
+## 5. 失敗對照表（看到什麼 → 提示詞怎麼改）
+
+| 問題 | 改法（加進提示詞） |
+|---|---|
+| 太稀疏、像散落的 icon | 加 `One rich little scene:`、`Small decorative details: tiny stars, dashes, a soft ground line`、每個元素加動作 |
+| 線太細、很淡 | 換 preset A：`bold dark charcoal marker outlines, confident uniform line weight`（不要用 `thin pencil sketch`） |
+| 顏色太淡、太花 | `flat muted color fills`、`Limited palette: charcoal, cream, coral red, mustard yellow, teal` |
+| 出現偽文字／亂碼 | 重生，並在句尾加 `(NO letters, NO digits, NO characters, no boxed symbols)`；還是有就換題材 |
+| 兩個主體黏在一起 | `two clearly separated clusters with big empty space between them`（並把元素描述分開寫） |
+| 畫面太滿 | `generous whitespace, minimal background`，刪掉多餘元素 |
+| 主題看不懂 | 用更具體的名詞＋動作（`a big friendly eye` 而不是 `vision`） |
+| 一片深色 | 換 `flat muted color fills`／減少色塊面積（深色會被當墨線） |
+
+重生最多 2–3 次；每次只改 1–2 個詞，才知道是哪句生效。挑最好的那張，不要一直重抽。
+
+## 6. 用自己的圖也可以
 
 手繪掃描、Procreate、向量圖轉 PNG 都行，只要：淺色單一底、深色線、留白足、主體分開。
-`examples/demo.png` 就是用程式（PIL）畫出來的示範，不需要 AI 生圖。
+`examples/demo.png` 是程式（PIL）畫的示範，完全不需要 AI 生圖。

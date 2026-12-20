@@ -37,8 +37,8 @@ SRT ──▶ storyboard ──▶ line-art PNG ──▶ auto regions ──▶
   and a hand-drawn flourish is added after its colour (`--no-accents` to disable).
 - **Own renderer** — skeletonisation, stroke tracing, stroke ordering (greedy
   nearest-endpoint with reversal), mask invariants, H.264/PyAV, ffmpeg mux.
-- **Tests** — `python -m unittest discover -s tests` (15 tests: SRT, schema,
-  masking invariant, camera, accents, render smoke, auto-region).
+- **Tests** — `python -m unittest discover -s tests` (16 tests: SRT, schema,
+  masking invariant, camera, accents, ink-only/pause, render smoke, auto-region).
 
 The pipeline is self-contained and original: auto regions, vertical layout,
 subtitles/audio and bloom fill live in one skill.
@@ -145,6 +145,8 @@ $PY skill/scripts/merge.py --inputs s1.mp4 s2.mp4 --output final.mp4
 | `--camera` | `focus` | `focus` (per-element push-in) or `off` |
 | `--camera-zoom` / `--camera-ease` / `--camera-drift` | `1.45` / `450` / `1.04` | zoom cap, easing ms, slow drift |
 | `--no-accents` | – | skip underline/highlight/circle flourishes |
+| `--ink-only` | – | line art only, no colour (ends on the line drawing) |
+| `--line-pause` | `0` | ms to hold on the line art before colouring (guess/teach rhythm) |
 | `--srt` / `--no-subs` / `--sub-pos` / `--sub-scale` | – | subtitles |
 | `--audio` | – | narration file; runtime lengthens to the audio |
 | `--crf` | `20` | H.264 quality |
@@ -161,6 +163,10 @@ MIT © 2026 HsinPu, Hermes Agent. All code, assets and rendering logic are origi
 
 ## What changed
 
+- **v0.3.0** — `--ink-only` (stop at line art) and `--line-pause MS` (hold on the line
+  art before colouring); rewrote the illustration guide into a full agent playbook
+  (brief → style presets → prompt → vision checklist → failure table) with preset
+  samples in `skill/references/style-samples/`.
 - **v0.2.3** — added a ready-to-run example pack (`examples/news-ai-math/`: 3 AI
   illustrations, annotations, SRT) and illustration prompt templates with a checklist
   (`skill/references/image-prompts.md`).

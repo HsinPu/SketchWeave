@@ -50,6 +50,9 @@ def _parse_args(argv=None):
     p.add_argument("--camera-ease", type=int, default=450, help="鏡頭移動緩動毫秒")
     p.add_argument("--camera-drift", type=float, default=1.04, help="作畫期間的慢推近倍率")
     p.add_argument("--no-accents", action="store_true", help="不做 highlight/underline/circle 收尾")
+    p.add_argument("--ink-only", action="store_true", help="只畫線稿、不上色（成片停在線稿）")
+    p.add_argument("--line-pause", type=int, default=0,
+                   help="每個元素線稿畫完後、上色前停頓 N ms（猜謎／教學節奏）")
     p.add_argument("--srt", default=None, help="SRT 字幕路徑（用於燒錄字幕與對齊時序）")
     p.add_argument("--no-subs", action="store_true", help="有 --srt 但不燒字幕")
     p.add_argument("--sub-pos", default="bottom", choices=["bottom", "top"])
@@ -107,6 +110,7 @@ def main(argv=None) -> int:
         camera=args.camera, camera_zoom_max=args.camera_zoom,
         camera_ease_ms=args.camera_ease, camera_drift=args.camera_drift,
         accents=not args.no_accents,
+        ink_only=args.ink_only, line_pause_ms=args.line_pause,
     )
 
     out_path = Path(args.output).resolve()

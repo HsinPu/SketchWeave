@@ -1,7 +1,7 @@
 ---
 name: sketch-whiteboard
 description: "把 SRT 或主題做成白板手繪動畫：自動分區、預覽台調整、可混旁白與字幕。"
-version: 0.2.3
+version: 0.3.0
 author: HsinPu, Hermes Agent
 license: MIT
 platforms: [windows, macos, linux]
@@ -71,7 +71,7 @@ metadata:
    ```
    只有主題時：先寫口播稿（短片 50–60 秒、一支一個主題）→ 產生 SRT → 再跑 `srtkit.py`。
    輸出：每幕編號、核心意思、畫面主體、對應字幕區間、`sceneDurationMs`。**停，等確認。**
-2. **線稿**：依「視覺規範」逐幕生出插圖，命名 `assets/whiteboard/<專案>/scene-01-<名稱>.png`。**停，展示並等確認。**
+2. **線稿**：照 `references/image-prompts.md` 的生圖引導——先寫「圖 brief」（2–4 個元素、各有動作、位置）→ 選風格 preset（A 馬克筆塗鴉＝預設最穩；B 水墨淡彩）→ 套模板生圖 → **用 vision 逐條檢查**（線深色粗、無文字、主體分開留白、背景單一、不貼邊）。不合格就照「失敗對照表」改 1–2 個詞重生（最多 2–3 次）。命名 `assets/whiteboard/<專案>/scene-01-<名稱>.png`。**停，展示並等確認。**
 3. **自動分區**
    ```bash
    <ENV_PY> skill/scripts/autoregion.py 圖片.png --out 同名.annotation.json \
@@ -85,8 +85,9 @@ metadata:
    <ENV_PY> skill/scripts/render.py 圖片.png 同名.annotation.json 成片.mp4 \
        --size 9:16 --long-edge 1280 --fps 30 \
        [--srt 字幕.srt] [--audio 旁白.m4a] [--fill bloom|wipe] [--camera focus|off] \
-       [--no-pen] [--no-accents] [--paper auto]
+       [--no-pen] [--no-accents] [--paper auto] [--ink-only] [--line-pause 0]
    ```
+   `--ink-only`：只畫線稿、不上色（成片停在線稿）。`--line-pause N`：每個元素線稿畫完後、上色前停 N ms（猜謎／教學節奏）。
    抽查 3 幀：開場（乾淨紙底）、任一中段（未輪到的元素不露線）、結尾（完整圖）與音字同步。**停，等確認。**
 6. **多幕合併**（僅多幕）
    ```bash

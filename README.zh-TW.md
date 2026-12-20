@@ -22,7 +22,7 @@ SRT ──▶ 分鏡 ──▶ 線稿 PNG ──▶ 自動分區 ──▶ 預�
 - **鏡頭推近**：每個元素有自己的鏡頭——緩動推到元素的框（`--camera-zoom` 上限 1.45）、作畫時慢慢再推近、結尾拉回全景（`--camera off` 可關）。
 - **收尾點綴**：元素加 `"accent": "underline" | "highlight" | "circle"`，上色後補一筆手繪底線／螢光筆／圈圈（`--no-accents` 可關）。
 - **自己的渲染器**：骨架化、筆畫追蹤、筆畫排序（最近端點貪婪＋可反轉）、遮罩不變量、H.264/PyAV、ffmpeg 混音。
-- **有測試**：`python -m unittest discover -s tests`（15 個測試：SRT、schema、遮罩不變量、鏡頭、點綴、渲染冒煙、自動分區）。
+- **有測試**：`python -m unittest discover -s tests`（16 個測試：SRT、schema、遮罩不變量、鏡頭、點綴、線稿模式、渲染冒煙、自動分區）。
 
 本 repo 是獨立、原創的實作：自動分區、直式、字幕音軌、暈染上色都在同一條流程裡。
 
@@ -121,6 +121,7 @@ $PY skill/scripts/merge.py --inputs s1.mp4 s2.mp4 --output final.mp4
 - `--paper auto`（預設取樣插圖四角背景色）或 `#RRGGBB`
 - `--no-pen`、`--pen-scale 1.0`
 - `--camera focus|off`（預設 focus）、`--camera-zoom 1.45`、`--camera-ease 450`、`--camera-drift 1.04`、`--no-accents`
+- `--ink-only`（只畫線稿、不上色）、`--line-pause 0`（每個元素線稿畫完後、上色前停頓 ms）
 - `--srt`、`--no-subs`、`--sub-pos bottom|top`、`--sub-scale 1.0`、`--sub-font`
 - `--audio`（總長自動對齊音檔）、`--crf 20`
 
@@ -136,6 +137,7 @@ MIT © 2026 HsinPu, Hermes Agent。程式、素材與渲染邏輯皆為原創。
 
 ## 版本紀錄
 
+- **v0.3.0** — 新增 `--ink-only`（停在線稿）、`--line-pause MS`（線稿畫完後停頓再上色）；生圖引導改寫成 agent 完整 playbook（brief → 風格 preset → 模板 → vision 檢查 → 失敗對照表），附 preset 範例圖 `skill/references/style-samples/`。
 - **v0.2.3** — 加現成範例包（`examples/news-ai-math/`：3 張 AI 插圖＋標註＋SRT）與生圖提示詞模板（`skill/references/image-prompts.md`，含檢查清單）。
 - **v0.2.2** — 沒有墨線的元素（純色塊）跳過起筆段、改用噪聲場依序浮現，不再空等。
 - **v0.2.1** — 重畫鉛筆素材（六角筆身三面、圓頭橡皮擦、金屬箍、柔和陰影；4× 超取樣），預設筆的尺寸略縮（`--pen-scale 0.85`）。

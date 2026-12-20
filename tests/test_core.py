@@ -180,6 +180,24 @@ class TestRenderer(unittest.TestCase):
             self.assertGreaterEqual(stats["frames_rendered"], 12)
             self.assertEqual(len(r._accents), 2)
 
+    def test_render_ink_only_and_line_pause(self):
+        img = make_test_image()
+        ann = make_test_ann()
+        cfg = RenderConfig(out_w=280, out_h=160, fps=10, pen=False, hold_ms=200,
+                           ink_only=True, line_pause_ms=300)
+        r = Renderer(img, ann, cfg)
+        self.assertFalse(bool((r.final_ink == r.final).all()))
+        with tempfile.TemporaryDirectory() as td:
+            raw = Path(td) / "raw.mp4"
+            stats = r.render(raw)
+            self.assertTrue(raw.exists())
+            self.assertGreaterEqual(stats["frames_rendered"], 12)
+        cfg2 = RenderConfig(out_w=280, out_h=160, fps=10, pen=False, hold_ms=200, line_pause_ms=300)
+        r2 = Renderer(img, ann, cfg2)
+        with tempfile.TemporaryDirectory() as td:
+            stats2 = r2.render(Path(td) / "raw.mp4")
+            self.assertGreaterEqual(stats2["frames_rendered"], stats["frames_rendered"])
+
     def test_render_smoke(self):
         img = make_test_image()
         ann = make_test_ann()

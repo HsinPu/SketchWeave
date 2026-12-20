@@ -59,6 +59,8 @@ class RenderConfig:
     camera_ease_ms: int = 450        # 鏡頭移動的緩動時間
     camera_drift: float = 1.04       # 作畫期間的緩慢推近
     accents: bool = True             # 元素附帶的 highlight / underline / circle 收尾
+    ink_only: bool = False           # 只畫線稿、不上色（成片停在線稿）
+    line_pause_ms: int = 0           # 每個元素「線稿畫完 → 上色前」停頓（猜謎／教學節奏）
 
 
 def _norm_text(s: str) -> str:
@@ -166,6 +168,9 @@ class Renderer:
         # ── 墨線、骨架、筆畫 ──
         self.ink = np.zeros((self.H, self.W), bool)
         self.ink[self.y0:self.y0 + sh, self.x0:self.x0 + sw] = ink_mask(resized) & art
+        # 線稿版最終畫面（只有墨線像素）
+        self.final_ink = self.paper.copy()
+        self.final_ink[self.ink] = self.final[self.ink]
         skel = skeletonize(self.ink)
         raw = trace_strokes(skel)
         self.strokes = prepare_strokes(raw, spacing=2.5, min_length=6.0)
@@ -592,23 +597,35 @@ class Renderer:
                 plan = self._build_plan(allowed)
                 total_frames = max(2, int(round(dur * cfg.fps / 1000.0)))
                 accent_frames = 0
-                if cfg.accents and el.get("accent"):
+                if cfg.accents and el.get("accent") and not cfg.ink_only:
                     accent_frames = min(total_frames // 3, max(2, int(round(0.32 * cfg.fps))))
-                if plan.get("samples"):
-                    ink_frames = max(1, min(total_frames - accent_frames - 1,
+                pause_frames = 0
+                if cfg.ink_only:
+                    ink_frames = max(1, total_frames - accent_frames)
+                    color_frames = 0
+                elif plan.get("samples"):
+                    if cfg.line_pause_ms > 0:
+                        pause_frames = min(total_frames // 4,
+                                           int(round(cfg.line_pause_ms * cfg.fps / 1000.0)))
+                    ink_frames = max(1, min(total_frames - accent_frames - pause_frames - 1,
                                             int(round(dur * cfg.ink_ratio * cfg.fps / 1000.0))))
+                    color_frames = max(1, total_frames - accent_frames - ink_frames - pause_frames)
                 else:
                     ink_frames = 0          # 沒有墨線（純色塊）→ 直接進上色段
-                color_frames = max(1, total_frames - accent_frames - ink_frames)
+                    color_frames = max(1, total_frames - accent_frames)
                 self._el_frames = 0
-                self._el_total = ink_frames + color_frames + accent_frames
+                self._el_total = ink_frames + pause_frames + color_frames + accent_frames
                 self.zoom_mult = 1.0
                 if ink_frames > 0:
                     self._draw_ink(plan, ink_frames, allowed)
-                self._draw_color(plan, color_frames, allowed)
+                for _ in range(pause_frames):     # 線稿停頓（讓觀眾猜一下）
+                    self._tick_zoom()
+                    self._write(None)
+                if color_frames > 0:
+                    self._draw_color(plan, color_frames, allowed)
                 if accent_frames:
                     self._draw_accent(el, accent_frames)
-            self.canvas[:] = self.final
+            self.canvas[:] = self.final_ink if cfg.ink_only else self.final
             for _m, _b, _al in self._accents:
                 self._blend_mask(self.canvas, _m, _b, _al)
             self.zoom_mult = 1.0
