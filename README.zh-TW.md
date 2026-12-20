@@ -137,7 +137,7 @@ $PY skill/scripts/merge.py --inputs s1.mp4 s2.mp4 --output final.mp4
 ## 渲染選項（節錄）
 
 - `--size auto|9:16|16:9|1:1|720x1280`（預設 auto）、`--long-edge 1080`
-- `--fps 30`、`--ink-ratio 0.62`、`--ink-block 21`／`--ink-c 6`（柔邊風格如紙偶）
+- `--fps 30`、`--ink-ratio 0.62`、`--ink-block auto`／`--ink-c auto`（自動：墨線覆蓋 <10% 用 21/6，其餘 15/10）
 - `--fill bloom|wipe`（預設 bloom：由墨線暈開；wipe：由上而下）
 - `--paper auto`（預設取樣插圖四角背景色）或 `#RRGGBB`
 - `--no-pen`、`--pen-scale 1.0`
@@ -158,6 +158,7 @@ MIT © 2026 HsinPu, Hermes Agent。程式、素材與渲染邏輯皆為原創。
 
 ## 版本紀錄
 
+- **v0.14.0** — 少下旗標：墨線參數改**自動**（15/10 覆蓋率 <10% → 21/6 給柔邊圖）；`plan_scenes.py` 在每幕 annotation 寫 `renderHints`（noSync、holdMs 0）→ `render.py` 不用再下 `--no-sync`／`--hold-ms`／`--ink-block`／`--ink-c`。實測零旗標重渲紙偶幕＝交付版畫面。
 - **v0.13.0** — 新增 `skill/scripts/plan_scenes.py`：一句一幕，一次產出每幕 `.srt`、`.annotation.json`（影格對齊：提早 1 秒畫完、切點＝下一句 −0.05 秒）、`cuts.txt`（給 `checkpauses --cuts`）與 `manifest.json`；SKILL.md 流程第 1 步改用這支。
 - **v0.12.0** — 節奏：每幕元素提早約 1 秒畫完（完整圖多停約 1.3 秒再翻頁；切點＝下一句開始 − 0.05 秒），SKILL.md「一幕一句」規則更新；`checkpauses.py` 加 `--cuts`／`--hold-max`，刻意留的收尾停頓會標 `[收尾停頓，預期]` 不算停頓。
 - **v0.11.0** — 比例標記自動寫入（render／merge 都加 `setsar=1`）＋新增 `skill/scripts/checkvideo.py` 出片檢查：SAR 必須 1:1、DAR 必須等於 `--expect 9:16|16:9`（SAR 沒標時播放器會把 9:16 壓成正方形）；交付流程改成 `checkpauses.py` → `checkvideo.py`。

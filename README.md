@@ -162,7 +162,7 @@ $PY skill/scripts/merge.py --inputs s1.mp4 s2.mp4 --output final.mp4
 | `--long-edge` | `1080` | long edge for `auto` / ratio sizes |
 | `--fps` | `30` | frame rate |
 | `--ink-ratio` | `0.62` | share of each element spent on the line pass |
-| `--ink-block` / `--ink-c` | `15` / `10` | adaptive-threshold block / C for ink (soft-edged art: `21` / `6`) |
+| `--ink-block` / `--ink-c` | auto | adaptive-threshold params; auto = `21` / `6` when ink covers <10% of the art (soft-edged art), else `15` / `10` |
 | `--fill` | `bloom` | `bloom` (distance field from ink) or `wipe` (top→bottom) |
 | `--paper` | `auto` | `auto` = largest border-connected colour region of the illustration |
 | `--no-pen` / `--pen-scale` | – | pencil overlay |
@@ -193,6 +193,10 @@ MIT © 2026 HsinPu, Hermes Agent. All code, assets and rendering logic are origi
 
 ## What changed
 
+- **v0.14.0** — fewer flags: ink thresholds are **auto** (15/10 coverage <10% → 21/6 for
+  soft-edged art) and `plan_scenes.py` writes `renderHints` (`noSync`, `holdMs: 0`) into every
+  annotation, so `render.py` needs no `--no-sync` / `--hold-ms` / `--ink-block` / `--ink-c`.
+  Verified: rendering a paper-puppet scene with zero extra flags reproduces the delivered frame.
 - **v0.13.0** — new `skill/scripts/plan_scenes.py`: one cue = one scene; emits per-scene
   `.srt`, `.annotation.json` (frame-aligned pacing: finish 1 s early, cut at next cue −0.05 s),
   `cuts.txt` (for `checkpauses --cuts`) and `manifest.json`; SKILL.md workflow step 1 uses it.

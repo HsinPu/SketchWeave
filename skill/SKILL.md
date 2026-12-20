@@ -1,7 +1,7 @@
 ---
 name: sketch-whiteboard
 description: "把 SRT 或主題做成白板手繪動畫：自動分區、預覽台調整、可混旁白與字幕。"
-version: 0.13.0
+version: 0.14.0
 author: HsinPu, Hermes Agent
 license: MIT
 platforms: [windows, macos, linux]
@@ -112,7 +112,7 @@ metadata:
    ```bash
    <ENV_PY> skill/scripts/plan_scenes.py work/final.srt --work-dir work --img-dir img        --canvas 720x1280 --audio audio/narration.mp3 [--labels labels.json]
    ```
-   產出 `work/scene-01.srt`、`img/scene-01.annotation.json`（每幕 1 個元素、region＝整張畫布）、`work/cuts.txt`、`work/manifest.json`。之後再照第 3 步改 `region`／加第二個元素（同一句 2–3 個元素就自己複製成多個 element）。渲染時配 `--no-sync --hold-ms 0`。
+   產出 `work/scene-01.srt`、`img/scene-01.annotation.json`（每幕 1 個元素、region＝整張畫布）、`work/cuts.txt`、`work/manifest.json`。之後再照第 3 步改 `region`／加第二個元素（同一句 2–3 個元素就自己複製成多個 element）。annotation 裡已寫 `renderHints`（noSync、holdMs 0），render 會自動套，**不用再加 `--no-sync`／`--hold-ms 0`**。
 2. **線稿**：照 `references/image-prompts.md` 的生圖引導——先寫「圖 brief」（2–4 個元素、各有動作、位置）→ 選風格 preset（A 馬克筆塗鴉＝預設最穩；B 水墨淡彩；C 紙偶／剪紙偶戲）→ 套模板生圖 → **自己用視覺看一次圖，逐條照「生圖檢查（強制）」核對；沒達到預期就改提示詞重新生成（最多 2–3 次）**。命名 `assets/whiteboard/<專案>/scene-01-<名稱>.png`。**停，展示並等確認。**
    - 若畫面有**真實人物**（公眾人物）→ 不走生圖，改抓授權照片走 `photo2lineart.py`（見「真實人物：照片 → 手繪稿」）。
 3. **自動分區**
@@ -129,9 +129,9 @@ metadata:
        --size 9:16 --long-edge 1280 --fps 30 \
        [--srt 字幕.srt] [--audio 旁白.m4a] [--fill bloom|wipe] [--camera focus|off] \
        [--no-pen] [--accents] [--paper auto] [--ink-only] [--line-pause 0] \
-       [--ink-block 15] [--ink-c 10] [--hold-ms 650]
+       [--ink-block auto] [--ink-c auto] [--hold-ms auto]
    ```
-   `--ink-only`：只畫線稿、不上色（成片停在線稿）。`--ink-block` / `--ink-c`：墨線自適應閾值（紙偶等**柔邊風格用 `--ink-block 21 --ink-c 6`**，不然墨線只抓到零星片段，畫出來的輪廓會很淺）。`--line-pause N`：每個元素線稿畫完後、上色前停 N ms（猜謎／教學節奏）。
+   `--ink-only`：只畫線稿、不上色（成片停在線稿）。`--ink-block` / `--ink-c`：**預設 auto**——墨線覆蓋率 <10%（紙偶等柔邊圖，實測 3–8%）自動用 21/6，深色描邊的圖（馬克筆／水墨 15–35%）用 15/10；手動給旗標才覆蓋。`--line-pause N`：每個元素線稿畫完後、上色前停 N ms（猜謎／教學節奏）。
    抽查 3 幀：開場（乾淨紙底）、任一中段（未輪到的元素不露線）、結尾（完整圖）與音字同步。**停，等確認。**
    渲染完跑 `checkpauses.py 成片.mp4`（多幕在合併後跑）確認沒有非預期停頓（見「停頓檢查（強制）」）。
    合併完（含混音）跑 `checkvideo.py 成片.mp4 --expect 9:16`（或 16:9）確認尺寸／比例標記（見「出片檢查（強制）」）。
@@ -142,7 +142,7 @@ metadata:
    ```
    預設 `flip`（翻頁：舊頁以左緣為軸翻走——透視擠壓＋明暗＋陰影——露出新的一頁；逐幀合成）。`slide` 是橫向滑入，`none` 是硬切。轉場時間用「上一幕尾巴墊 T + 重疊吃回」，總長與各幕本地時間軸都不變（旁白／字幕不必重算）。輸入含音軌時自動退回無損硬切。
 7. 交付：成片路徑、每幕秒數、使用的指令。
-   - **多幕手動切點**：切點對齊 30fps 影格（`cut_f = round(cut*30)`），每幕 `sceneDurationMs` 設成整數影格；render 一律 `--no-sync --hold-ms 0`（`--no-sync` 現在不會再被字幕結尾拉長）。否則每幕多 1–2 幀，9 幕累加會漂 0.5 秒 → 字幕跟旁白不同步、最後一幕在該結束時還沒畫完。
+   - **多幕手動切點**：切點對齊 30fps 影格（`cut_f = round(cut*30)`），每幕 `sceneDurationMs` 設成整數影格；render 配 `plan_scenes.py` 寫的 `renderHints`（自動 noSync＋holdMs 0；`--no-sync` 現在不會再被字幕結尾拉長）。否則每幕多 1–2 幀，9 幕累加會漂 0.5 秒 → 字幕跟旁白不同步、最後一幕在該結束時還沒畫完。
    - 放進 repo／對外分享的範例成片**不帶音軌**（旁白是私有克隆聲，不外流）：`ffmpeg -i in.mp4 -c:v copy -an out.mp4`。
 
 ## 安裝與環境

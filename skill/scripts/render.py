@@ -39,8 +39,8 @@ def _parse_args(argv=None):
     p.add_argument("--fps", type=int, default=30)
     p.add_argument("--crf", type=int, default=20, help="H.264 CRF（越大檔案越小，預設 20）")
     p.add_argument("--ink-ratio", type=float, default=0.62, help="每個元素 ink 段佔比（預設 0.62）")
-    p.add_argument("--ink-block", type=int, default=15, help="墨線閾值區塊（預設 15；柔邊風格用 21）")
-    p.add_argument("--ink-c", type=int, default=10, help="墨線閾值 C（預設 10；柔邊風格用 6，越小墨線越完整）")
+    p.add_argument("--ink-block", type=int, default=None, help="墨線閾值區塊（預設自動：柔邊圖用 21）")
+    p.add_argument("--ink-c", type=int, default=None, help="墨線閾值 C（預設自動：柔邊圖用 6）")
     p.add_argument("--fill", default="bloom", choices=["bloom", "wipe"],
                    help="上色方式：bloom 由墨線暈開（預設）/ wipe 由上而下")
     p.add_argument("--paper", default="auto", help="紙底色：auto 取樣插圖背景 / #RRGGBB")
@@ -69,7 +69,7 @@ def _parse_args(argv=None):
     p.add_argument("--audio", default=None, help="旁白音檔（m4a/mp3/wav），會混入成片")
     p.add_argument("--no-sync", action="store_true", help="不要用 SRT 覆寫元素的 startMs/durationMs")
     p.add_argument("--total-ms", type=int, default=None, help="成片總長（缺省用標註或音檔長度）")
-    p.add_argument("--hold-ms", type=int, default=650, help="結尾完整畫面停留（預設 650ms）")
+    p.add_argument("--hold-ms", type=int, default=None, help="結尾完整畫面停留（預設 650ms；annotation 有 renderHints.holdMs 時照它）")
     p.add_argument("--force", action="store_true", help="標註驗證有問題仍繼續")
     p.add_argument("--keep-raw", action="store_true", help="保留 mp4v 中間檔")
     p.add_argument("--quiet", action="store_true")
@@ -100,6 +100,13 @@ def main(argv=None) -> int:
         if not args.force:
             print(f"[err] 標註驗證失敗（{len(issues)} 項）；修正或加 --force 後重試")
             return 2
+
+    # annotation 可帶 renderHints（plan_scenes 會寫）：{noSync: true, holdMs: 0}
+    _hints = ann.get("renderHints") or {}
+    if args.hold_ms is None:
+        args.hold_ms = int(_hints.get("holdMs", 650))
+    if _hints.get("noSync"):
+        args.no_sync = True
 
     if getattr(args, "no_circles", False):
         for _e in ann.get("elements", []):

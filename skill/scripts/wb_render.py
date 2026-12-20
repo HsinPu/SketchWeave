@@ -41,8 +41,8 @@ class RenderConfig:
     grain: bool = True
     bg_tol: int = 22                 # 與背景色的差異容差（總和 |ΔB|+|ΔG|+|ΔR|）
     ink_ratio: float = 0.62
-    ink_block: int = 15              # 墨線自適應閾值區塊（紙偶等柔邊風格可拉大到 21）
-    ink_c: int = 10                  # 墨線自適應閾值 C（越小墨線越完整；柔邊風格用 6）
+    ink_block: int | None = None      # None＝自動（墨線覆蓋 <4% 的柔邊圖自動用 21）
+    ink_c: int | None = None          # None＝自動（柔邊圖用 6）
     fill_mode: str = "bloom"        # bloom | wipe
     pen: bool = True
     pen_scale: float = 0.85
@@ -259,7 +259,17 @@ class Renderer:
 
         # 貼進畫布（舞台可超出畫布：只取可見交集，zoom 才不會爆）
         art_full = artwork_mask(resized, self.bg_bgr, cfg.bg_tol)
-        ink_full = ink_mask(resized, block=cfg.ink_block, c=cfg.ink_c) & art_full
+        # 墨線參數：沒指定就自動挑——用 15/10 量「墨線覆蓋率（占畫面內容）」，
+        # <10% 表示柔邊圖（紙偶 3–8%；馬克筆／水墨 15–35%）→ 改用 21/6。
+        # 手動給 --ink-block/--ink-c 就照給的。
+        if cfg.ink_block is None or cfg.ink_c is None:
+            # 用「原圖解析度」量（縮放後反鋸齒會讓覆蓋率變高，門檻不穩）
+            _a0 = artwork_mask(image_bgr, sample_background(image_bgr))
+            _cov = int((ink_mask(image_bgr) & _a0).sum()) / max(1, int(_a0.sum()))
+            self.ink_block, self.ink_c = (21, 6) if _cov < 0.10 else (15, 10)
+        else:
+            self.ink_block, self.ink_c = int(cfg.ink_block), int(cfg.ink_c)
+        ink_full = ink_mask(resized, block=self.ink_block, c=self.ink_c) & art_full
         self.art = np.zeros((self.H, self.W), bool)
         self.ink = np.zeros((self.H, self.W), bool)
         self.final = self.paper.copy()

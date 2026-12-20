@@ -142,6 +142,7 @@ def main(argv=None) -> int:
              "protect": []}
         ann = {"schema": "sketch-whiteboard/1", "sceneId": name,
                "canvas": {"width": W, "height": H},
+               "renderHints": {"noSync": True, "holdMs": 0},
                "sceneDurationMs": ms_of_frames(f1 - f0, args.fps), "elements": [e]}
         (imd / f"{name}.annotation.json").write_text(json.dumps(ann, ensure_ascii=False, indent=2),
                                                     encoding="utf-8")
