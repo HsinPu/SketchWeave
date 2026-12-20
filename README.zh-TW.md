@@ -1,0 +1,134 @@
+[English](README.md) | **繁體中文**
+
+# SketchWeave
+
+給 AI agent 用的白板手繪動畫 skill：**SRT 進 → 手繪動畫出。**
+
+插圖裡每個元素會跟著它的字幕句子出場：鉛筆筆尖沿著線稿的**骨架**一筆一筆走過，接著顏色**從墨線往外暈開**。輸出是普通 MP4（直式或橫式），可選配旁白音軌與燒錄字幕。
+
+```
+SRT ──▶ 分鏡 ──▶ 線稿 PNG ──▶ 自動分區 ──▶ 預覽台 ──▶ MP4
+                                  │             │
+                            annotation.json ◀── 拖框 / 排序 / 改時間
+```
+
+## 不一樣的地方
+
+- **自動分區**：`autoregion.py` 用「墨線密度分群」提出元素框（細長的地平線不會把不同主體黏在一起），不用再靠 LLM 目測像素座標；順序與時間仍在預覽台調整。
+- **直式優先**：9:16（720×1280 / 1080×1920）是一等公民——插圖自動 fit 進紙張舞台，底部保留字幕帶。
+- **旁白＋字幕內建**：`--audio voice.m4a --srt subs.srt`；字幕還會**驅動時序**（元素的 `subtitle` 對到字幕句 → 自動對齊該句，−120ms 起畫）。
+- **暈染上色**：顏色以帶噪聲的距離場從墨線往外擴散（`--fill bloom`），或由上而下擦過（`--fill wipe`）。
+- **程式化鉛筆**：筆尖素材由程式生成（沒有真人手照片、沒有品牌字樣、不夾帶圖片檔）。
+- **自己的渲染器**：骨架化、筆畫追蹤、筆畫排序（最近端點貪婪＋可反轉）、遮罩不變量、H.264/PyAV、ffmpeg 混音。
+- **有測試**：`python -m unittest discover -s tests`（13 個測試：SRT、schema、遮罩不變量、渲染冒煙、自動分區）。
+
+本 repo 是獨立、原創的實作：自動分區、直式、字幕音軌、暈染上色都在同一條流程裡。
+
+## 倉庫結構
+
+```
+SketchWeave/
+├─ skill/                       ← 把這個資料夾複製到 agent 的 skills 目錄
+│  ├─ SKILL.md                  ← agent 照著做的工作流
+│  ├─ assets/preview.html       ← 本機預覽台（不用 server）
+│  └─ scripts/
+│     ├─ wb_common.py           ← schema、排程、紙張、尺寸
+│     ├─ wb_strokes.py          ← 墨線遮罩 → 骨架 → 筆畫 → 排序
+│     ├─ wb_pen.py              ← 程式化鉛筆
+│     ├─ wb_subs.py             ← SRT 解析、字幕條繪製
+│     ├─ wb_render.py           ← 渲染核心（起筆 → 上色 → 停留）
+│     ├─ render.py              ← CLI：圖 + 標註 → MP4
+│     ├─ autoregion.py          ← CLI：自動元素框 + 檢查圖
+│     ├─ srtkit.py              ← CLI：SRT 解析 + 分鏡
+│     ├─ merge.py               ← CLI：多幕合併
+│     └─ prepare_env.py         ← .venv 安裝
+├─ examples/                    ← 範例插圖 + 標註 + demo
+├─ tests/test_core.py
+├─ AGENTS.md / adapters         ← 各家 agent 入口檔
+└─ LICENSE (MIT)
+```
+
+## 安裝
+
+```bash
+git clone https://github.com/HsinPu/SketchWeave.git
+cp -r SketchWeave/skill ~/.hermes/skills/creative/sketch-whiteboard
+# Windows：%LOCALAPPDATA%\hermes\skills\creative\sketch-whiteboard
+python SketchWeave/skill/scripts/prepare_env.py      # 建 skill/.venv，末行印 ENV_PY=...
+```
+
+相依：`opencv-python`、`numpy`、`Pillow`、`av`。有 `ffmpeg` 就用它（H.264＋混音），沒有就退回 PyAV 編碼（混音需要 ffmpeg）。
+
+## 快速開始
+
+```bash
+PY=skill/.venv/Scripts/python.exe          # prepare_env.py 印出的 ENV_PY
+
+# 1) SRT → 分鏡
+$PY skill/scripts/srtkit.py subs.srt --target-sec 30 --min-sec 25 --max-sec 35
+
+# 2) 自動分區（同時輸出編號檢查圖）
+$PY skill/scripts/autoregion.py scene-01.png --out scene-01.annotation.json \
+    --preview scene-01-check.png --duration-ms 9000 --max-elements 6
+
+# 3) 可選：開預覽台調整
+#    Chrome/Edge 開 skill/assets/preview.html → 打開資料夾 → 拖框/排序/儲存
+
+# 4) 渲染直式短片（含旁白＋字幕）
+$PY skill/scripts/render.py scene-01.png scene-01.annotation.json scene-01.mp4 \
+    --size 9:16 --long-edge 1280 --fps 30 --srt subs.srt --audio voice.m4a
+
+# 5) 多幕合併
+$PY skill/scripts/merge.py --inputs s1.mp4 s2.mp4 --output final.mp4
+```
+
+`render.py` 最後一行固定印 `OUTPUT=<路徑>`。
+
+## 標註格式（`sketch-whiteboard/1`）
+
+```json
+{
+  "schema": "sketch-whiteboard/1",
+  "sceneId": "scene-01",
+  "canvas": {"width": 1672, "height": 941},
+  "sceneDurationMs": 9000,
+  "elements": [
+    {
+      "id": "el-01", "label": "猴子山與小猴", "sequence": 1,
+      "subtitle": "猴子山上，小猴子坐在山頂，手裡拿著香蕉。",
+      "region": {"x": 0, "y": 107, "width": 727, "height": 605},
+      "startMs": 0, "durationMs": 3000,
+      "protect": []
+    }
+  ]
+}
+```
+
+- `canvas` 必須等於圖片尺寸；`region`、`protect` 是該座標系的整數像素。
+- `sequence` = 敘事順序（場景 → 主體 → 動作 → 結果），1..N。
+- **允許遮罩** = `region` − 後續元素的 `region` − `protect`；未輪到的元素不會提前露線。
+- `subtitle` = 該元素對應的 SRT 原文；加 `--srt` 時時序會吸附到那句字幕。
+
+## 渲染選項（節錄）
+
+- `--size auto|9:16|16:9|1:1|720x1280`（預設 auto）、`--long-edge 1080`
+- `--fps 30`、`--ink-ratio 0.62`
+- `--fill bloom|wipe`（預設 bloom：由墨線暈開；wipe：由上而下）
+- `--paper auto`（預設取樣插圖四角背景色）或 `#RRGGBB`
+- `--no-pen`、`--pen-scale 1.0`
+- `--srt`、`--no-subs`、`--sub-pos bottom|top`、`--sub-scale 1.0`、`--sub-font`
+- `--audio`（總長自動對齊音檔）、`--crf 20`
+
+## 測試
+
+```bash
+skill/.venv/Scripts/python.exe -m unittest discover -s tests -v
+```
+
+## 授權
+
+MIT © 2026 HsinPu, Hermes Agent。程式、素材與渲染邏輯皆為原創。
+
+## 版本紀錄
+
+- **v0.1.0** — 首發：渲染器、自動分區、SRT 分鏡、預覽台、字幕＋音軌、多幕合併、測試。

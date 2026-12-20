@@ -1,0 +1,179 @@
+"""SketchWeave 核心測試（stdlib unittest；用 skill/.venv 的 python 跑）。
+
+  skill/.venv/Scripts/python.exe -m unittest discover -s tests -v
+"""
+from __future__ import annotations
+
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+import cv2
+import numpy as np
+
+ROOT = Path(__file__).resolve().parent.parent
+SCRIPTS = ROOT / "skill" / "scripts"
+if str(SCRIPTS) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS))
+
+import wb_common as C  # noqa: E402
+import wb_strokes as K  # noqa: E402
+from wb_pen import build_pen  # noqa: E402
+from wb_render import RenderConfig, Renderer  # noqa: E402
+from wb_subs import Cue, load_font, parse_srt, wrap_text  # noqa: E402
+from autoregion import auto_regions, build_annotation  # noqa: E402
+from srtkit import group_scenes  # noqa: E402
+
+
+def make_test_image() -> np.ndarray:
+    """淺色紙底 + 兩個分開的主體（左圓、右方），各有色塊。"""
+    img = np.full((320, 560, 3), (215, 236, 245), np.uint8)  # BGR 紙底
+    cv2.circle(img, (130, 160), 62, (45, 45, 45), 3, cv2.LINE_AA)
+    cv2.circle(img, (158, 180), 22, (60, 170, 230), -1, cv2.LINE_AA)
+    cv2.rectangle(img, (360, 70), (490, 240), (45, 45, 45), 3)
+    cv2.rectangle(img, (392, 110), (458, 200), (100, 190, 110), -1)
+    return img
+
+
+def make_test_ann() -> dict:
+    return {
+        "schema": C.SCHEMA_VERSION,
+        "sceneId": "scene-01",
+        "canvas": {"width": 560, "height": 320},
+        "sceneDurationMs": 1500,
+        "elements": [
+            {"id": "el-01", "label": "左", "sequence": 1, "subtitle": "",
+             "region": {"x": 40, "y": 60, "width": 190, "height": 210},
+             "startMs": 0, "durationMs": 600, "protect": []},
+            {"id": "el-02", "label": "右", "sequence": 2, "subtitle": "",
+             "region": {"x": 330, "y": 40, "width": 200, "height": 230},
+             "startMs": 600, "durationMs": 600, "protect": []},
+        ],
+    }
+
+
+class TestSrt(unittest.TestCase):
+    def test_parse_basic_bom_crlf(self):
+        srt = ("\ufeff1\r\n00:00:00,000 --> 00:00:02,500\r\n第一句。\r\n\r\n"
+               "2\r\n00:00:02,600 --> 00:00:05,000\r\n第二句，\r\n換行接續。\r\n")
+        cues = parse_srt(srt)
+        self.assertEqual(len(cues), 2)
+        self.assertEqual(cues[0].start_ms, 0)
+        self.assertEqual(cues[0].end_ms, 2500)
+        self.assertEqual(cues[1].text, "第二句，換行接續。")
+        self.assertEqual(cues[1].dur_ms, 2400)
+
+    def test_group_scenes(self):
+        cues = [Cue(i, i * 10000, i * 10000 + 9000, f"句{i}") for i in range(1, 7)]
+        scenes = group_scenes(cues, 30, 25, 35)
+        self.assertGreaterEqual(len(scenes), 2)
+        for s in scenes:
+            self.assertLessEqual(s["sceneDurationMs"], 35000 + 1000)
+
+    def test_wrap_text_cjk(self):
+        f = load_font(28)
+        lines = wrap_text("這是一段很長的中文字幕測試，用來確認會自動換行成兩行。", f, 300)
+        self.assertGreaterEqual(len(lines), 2)
+        self.assertTrue(all(f.getlength(ln) <= 300 for ln in lines))
+        self.assertEqual("".join(lines), "這是一段很長的中文字幕測試，用來確認會自動換行成兩行。")
+
+
+class TestAnnotation(unittest.TestCase):
+    def test_validate_ok(self):
+        self.assertEqual(C.validate_annotation(make_test_ann(), 560, 320), [])
+
+    def test_validate_catches_out_of_canvas(self):
+        ann = make_test_ann()
+        ann["elements"][1]["region"]["x"] = 500
+        issues = C.validate_annotation(ann, 560, 320)
+        self.assertTrue(any("超出畫布" in s for s in issues))
+
+    def test_validate_catches_bad_sequence(self):
+        ann = make_test_ann()
+        ann["elements"][0]["sequence"] = 3
+        issues = C.validate_annotation(ann, 560, 320)
+        self.assertTrue(any("sequence" in s for s in issues))
+
+    def test_schedule_even(self):
+        ann = make_test_ann()
+        for e in ann["elements"]:
+            e["startMs"] = 0
+            e["durationMs"] = 0
+        els = C.schedule_elements(ann, total_ms=4000, gap_ms=100, lead_ms=100, hold_ms=500)
+        self.assertEqual(els[0]["startMs"], 100)
+        self.assertGreater(els[1]["startMs"], els[0]["startMs"] + els[0]["durationMs"] - 1)
+        self.assertLessEqual(els[-1]["startMs"] + els[-1]["durationMs"], 4000)
+
+
+class TestStrokes(unittest.TestCase):
+    def test_ink_mask_and_skeleton(self):
+        img = make_test_image()
+        ink = K.ink_mask(img)
+        self.assertGreater(int(ink.sum()), 500)
+        skel = K.skeletonize(ink)
+        self.assertLess(int(skel.sum()), int(ink.sum()))
+        strokes = K.prepare_strokes(K.trace_strokes(skel))
+        self.assertGreater(len(strokes), 0)
+        ordered = K.order_strokes(strokes)
+        self.assertEqual(len(ordered), len(strokes))
+
+    def test_pen_asset(self):
+        bgra, anchor = build_pen(200)
+        self.assertEqual(bgra.shape[2], 4)
+        self.assertGreater(int((bgra[..., 3] > 0).sum()), 1000)
+        self.assertTrue(0 <= anchor[0] < bgra.shape[1] and 0 <= anchor[1] < bgra.shape[0])
+
+
+class TestAutoRegion(unittest.TestCase):
+    def test_two_blobs(self):
+        img = make_test_image()
+        regions = auto_regions(img, max_elements=4, min_ink=60, pad=8)
+        self.assertEqual(len(regions), 2)
+        xs = sorted(r["x"] for r in regions)
+        self.assertLess(xs[0], 300)
+        self.assertGreater(xs[1], 300)
+        ann = build_annotation(img, regions, duration_ms=2000)
+        self.assertEqual(C.validate_annotation(ann, img.shape[1], img.shape[0]), [])
+
+
+class TestRenderer(unittest.TestCase):
+    def test_mask_invariant(self):
+        img = make_test_image()
+        cfg = RenderConfig(out_w=280, out_h=160, fps=10)
+        r = Renderer(img, make_test_ann(), cfg)
+        e1, e2 = r.elements
+        allowed = r._allowed_mask(e1, [e2])
+        x0, y0, x1, y1 = r._to_canvas_rect(e2["region"])
+        self.assertFalse(bool(allowed[y0:y1, x0:x1].any()))
+        # 自己的區域裡要有可畫像素
+        ax0, ay0, ax1, ay1 = r._to_canvas_rect(e1["region"])
+        self.assertTrue(bool(allowed[ay0:ay1, ax0:ax1].any()))
+
+    def test_paper_is_sampled_from_image(self):
+        img = make_test_image()
+        cfg = RenderConfig(out_w=280, out_h=160, fps=10)
+        r = Renderer(img, make_test_ann(), cfg)
+        self.assertEqual(r.paper_hex, "#F5ECD7")  # BGR(215,236,245) → RGB F5ECD7
+
+    def test_render_smoke(self):
+        img = make_test_image()
+        ann = make_test_ann()
+        cues = [Cue(1, 0, 600, "第一句"), Cue(2, 600, 1200, "第二句")]
+        cfg = RenderConfig(out_w=280, out_h=160, fps=10, pen=True, subs=True, hold_ms=200)
+        r = Renderer(img, ann, cfg, cues=cues)
+        with tempfile.TemporaryDirectory() as td:
+            raw = Path(td) / "raw.mp4"
+            stats = r.render(raw)
+            self.assertTrue(raw.exists())
+            self.assertGreater(raw.stat().st_size, 1000)
+            self.assertGreaterEqual(stats["frames_rendered"], 12)
+            cap = cv2.VideoCapture(str(raw))
+            ok, frame = cap.read()
+            cap.release()
+            self.assertTrue(ok)
+            self.assertEqual(frame.shape[:2], (160, 280))
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

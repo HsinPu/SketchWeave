@@ -1,0 +1,116 @@
+---
+name: sketch-whiteboard
+description: "把 SRT 或主題做成白板手繪動畫：自動分區、預覽台調整、渲染含旁白與字幕。"
+version: 0.1.0
+author: HsinPu, Hermes Agent
+license: MIT
+platforms: [windows, macos, linux]
+metadata:
+  hermes:
+    tags: [whiteboard, animation, srt, video, sketch]
+    related_skills: [narration-video-production]
+---
+
+# SketchWeave 白板手繪動畫
+
+把一份 SRT（或一個主題）做成「筆尖沿墨線落筆 → 顏色從線條往外暈開」的白板手繪動畫。
+
+- **輸入**：SRT 字幕（只有主題時，先寫口播稿＋SRT）、每幕一張插圖、可選旁白音檔
+- **輸出**：MP4（可選：旁白音軌、燒錄字幕、多幕合併）
+- **流程**：分鏡 → 線稿 → 自動分區 → 預覽台調整 → 渲染 →（多幕）合併
+- **不做**：AI 生圖（用你手上的生圖工具呼叫）、上傳平台、生成配音（可接現成音檔）
+
+## 核心概念
+
+1. **元素（element）**：一幕拆成數個依敘事順序出場的元素，每個元素是一個矩形 `region` 加上 `startMs` / `durationMs`。
+2. **允許遮罩**：元素的可畫範圍 = 自己的 `region` − 後續元素的 `region` − 自己的 `protect`。未開始的元素在成片裡完全不露線。
+3. **每元素兩段**：`ink`（沿骨架筆畫連續落墨，佔 `--ink-ratio`，預設 0.62）→ `color`（`bloom`：距離場讓顏色由墨線往外暈開；`wipe`：由上而下）。全部畫完後停留 `--hold-ms`（預設 650）。
+4. **字卡與遮罩無關**：`direction` / `handPath` 這類座標在 SketchWeave 不需要，筆跡由骨架自動決定。
+
+## 視覺規範（生線稿時寫進提示詞）
+
+- 暖米黃紙底（`#F5EBD7` 附近），深灰手繪墨線；紅、橙、藍只做少量點綴，其他高飽和色不用。
+- 極簡手繪、乾淨背景、大量留白、主體彼此分開（利於自動分區）。
+- **畫面裡不要任何文字、數字、字體、標籤**；不要 3D、寫實攝影感、複雜背景或裝飾。
+- 直式片（9:16）生圖時就用 9:16 構圖；橫式片用 16:9。長邊建議 1600–2000 px。
+
+## 標註檔（`*.annotation.json`）
+
+```json
+{
+  "schema": "sketch-whiteboard/1",
+  "sceneId": "scene-01",
+  "canvas": {"width": 1672, "height": 941},
+  "sceneDurationMs": 9000,
+  "elements": [
+    {
+      "id": "el-01", "label": "猴子山與小猴", "sequence": 1,
+      "subtitle": "猴子山上，小猴子坐在山頂，手裡拿著香蕉。",
+      "region": {"x": 0, "y": 107, "width": 727, "height": 605},
+      "startMs": 0, "durationMs": 3000,
+      "protect": []
+    }
+  ]
+}
+```
+
+- `canvas` 必須等於插圖像素尺寸；`region`、`protect` 都是原圖整數像素座標。
+- `sequence` 從 1 起連續，代表**敘事順序**（場景鋪墊 → 主角/物件 → 動作 → 結果），不是左右順序。
+- `subtitle` 填該元素對應的字幕原文（來自 SRT）。`render.py --srt` 會用它把元素時序對齊到該句字幕（−120ms 起畫）。
+- 重疊時：**後畫的在 `sequence` 後面，它的 `region` 會自動從前面元素的遮罩扣掉**；若前一個元素框太大、會擋到後面的主體，把後面主體的位置填進前一個元素的 `protect`。
+
+## 工作流程（每一步做完停下等確認）
+
+1. **分鏡（不生成圖片）**
+   ```bash
+   <ENV_PY> skill/scripts/srtkit.py 字幕.srt --target-sec 30 --min-sec 25 --max-sec 35 --out plan.json
+   ```
+   只有主題時：先寫口播稿（短片 50–60 秒、一支一個主題）→ 產生 SRT → 再跑 `srtkit.py`。
+   輸出：每幕編號、核心意思、畫面主體、對應字幕區間、`sceneDurationMs`。**停，等確認。**
+2. **線稿**：依「視覺規範」逐幕生出插圖，命名 `assets/whiteboard/<專案>/scene-01-<名稱>.png`。**停，展示並等確認。**
+3. **自動分區**
+   ```bash
+   <ENV_PY> skill/scripts/autoregion.py 圖片.png --out 同名.annotation.json \
+       --preview 同名-check.png --duration-ms <sceneDurationMs> --max-elements 6
+   ```
+   看 `-check.png`：框有沒有框到主體、有沒有把兩個主體黏在一起（可調 `--density`、`--min-ink`、`--max-elements`）。
+   然後用字幕與畫面手動修正：`sequence` 改為敘事順序、`subtitle` 填字幕原文、`label` 取好懂的名字、必要時改 `region` / 加 `protect`。**停，展示檢查圖與清單，等確認。**
+4. **預覽台**：用 Chrome / Edge 開 `skill/assets/preview.html` →「打開資料夾」選該幕所在資料夾 → 拖框、調順序、改時間與字幕、播放看揭示 → 「儲存本場景」寫回 JSON（非 Chrome/Edge 會改成下載）。**停，等確認。**
+5. **渲染**
+   ```bash
+   <ENV_PY> skill/scripts/render.py 圖片.png 同名.annotation.json 成片.mp4 \
+       --size 9:16 --long-edge 1280 --fps 30 \
+       [--srt 字幕.srt] [--audio 旁白.m4a] [--fill bloom|wipe] [--no-pen] [--paper auto]
+   ```
+   抽查 3 幀：開場（乾淨紙底）、任一中段（未輪到的元素不露線）、結尾（完整圖）與音字同步。**停，等確認。**
+6. **多幕合併**（僅多幕）
+   ```bash
+   <ENV_PY> skill/scripts/merge.py --inputs s1.mp4 s2.mp4 --output final.mp4
+   ```
+7. 交付：成片路徑、每幕秒數、使用的指令。
+
+## 安裝與環境
+
+```bash
+python skill/scripts/prepare_env.py --check   # 探測
+python skill/scripts/prepare_env.py          # 建 .venv 並安裝 opencv-python / numpy / Pillow / av
+```
+成功後末行是 `ENV_PY=<路徑>`；之後的渲染指令都用這個解譯器。系統有 `ffmpeg` 會用它做 H.264 轉檔與混音，沒有時退回 PyAV（僅影像）。
+
+## 品質檢查
+
+- 首幀是乾淨紙底，沒有任何提前露出的線條或色塊。
+- `canvas` 等於原圖尺寸；所有 `region` 是整數且落在畫布內；`sequence` 與字幕敘事順序一致。
+- 中段幀：未開始的元素、前面元素的 `protect` 區域都不露線。
+- 上色只從墨線往外擴散（`bloom`）或由上而下（`wipe`），沒有矩形接縫（紙底色預設取自插圖四角）。
+- 每個元素結束時，該區 `region` 內的畫面應完整出現；全部結束後至少停留 0.5 秒完整圖。
+- 字幕位置：直式預設底部留 20% 字幕帶；字級預設 `高/34`，句太長會自動縮字（最多 2 行）。
+- 有 `--audio` 時：影片長度 ≥ 音檔長度（`render.py` 會自動把總長拉到音檔長度）。
+
+## 常見問題
+
+- **自動分區只有 1 個框**：插圖主體被線連在一起或太密 → 調低 `--density`（預設 0.08）或調小 `--cell`；或直接在預覽台手動拆框。
+- **某元素顏色沒上完 / 有殘影**：該元素 `region` 與後面的元素重疊太多，把 `region` 收緊或調整順序。
+- **想更快**：`--fps 24`、`--long-edge 720`、`--fill wipe`（距離場較省）。
+- **想更慢、更柔和的筆觸**：提高元素 `durationMs`，或 `--ink-ratio 0.7`。
+- **筆跡看起來斷斷續續**：線稿線條太淡或太粗 → 生圖時要求「深灰、清楚的墨水線」。

@@ -1,0 +1,546 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SketchWeave 預覽台</title>
+<style>
+  :root{
+    --paper:#F5EBD7; --ink:#2b2b2b; --line:#d8cdb6; --accent:#2563eb;
+    --panel:#fbf7ee; --muted:#7a7365;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;font:14px/1.5 "Microsoft JhengHei","PingFang TC","Noto Sans TC",system-ui,sans-serif;
+       background:#efe7d6;color:var(--ink);display:flex;flex-direction:column}
+  header{display:flex;gap:8px;align-items:center;padding:10px 14px;background:var(--panel);
+         border-bottom:1px solid var(--line);flex-wrap:wrap}
+  header h1{font-size:15px;margin:0 10px 0 0;font-weight:700;letter-spacing:.5px}
+  button{font:inherit;padding:6px 12px;border-radius:8px;border:1px solid var(--line);
+         background:#fff;cursor:pointer}
+  button:hover{border-color:#b9ad93}
+  button:disabled{opacity:.4;cursor:default}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  main{flex:1;display:flex;min-height:0}
+  #stage{flex:1;display:flex;align-items:center;justify-content:center;padding:14px;min-width:0;position:relative}
+  #cv{max-width:100%;max-height:100%;background:var(--paper);box-shadow:0 2px 14px rgba(0,0,0,.18);
+      border-radius:4px;touch-action:none}
+  #empty{color:var(--muted);text-align:center;padding:40px;line-height:1.9}
+  aside{width:340px;background:var(--panel);border-left:1px solid var(--line);
+        display:flex;flex-direction:column;min-height:0}
+  .sec{padding:10px 12px;border-bottom:1px solid var(--line)}
+  .sec h2{font-size:12px;letter-spacing:1px;color:var(--muted);margin:0 0 8px;font-weight:700}
+  #list{overflow:auto;max-height:34vh}
+  .item{display:flex;gap:6px;align-items:center;padding:6px 8px;border:1px solid transparent;border-radius:8px;cursor:pointer}
+  .item:hover{background:#f3eddd}
+  .item.sel{background:#fff;border-color:var(--accent)}
+  .item .n{width:22px;height:22px;border-radius:50%;background:#e6dcc4;display:grid;place-items:center;
+           font-size:12px;font-weight:700;flex:none}
+  .item.sel .n{background:var(--accent);color:#fff}
+  .item .lbl{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .item .t{font-size:12px;color:var(--muted);flex:none}
+  .item .dot{width:8px;height:8px;border-radius:50%;background:#e2a03f;flex:none;visibility:hidden}
+  .item.dirty .dot{visibility:visible}
+  .row{display:flex;gap:8px;align-items:center;margin:6px 0}
+  .row label{flex:none;width:74px;color:var(--muted);font-size:12px}
+  .row input, .row textarea{flex:1;font:inherit;padding:5px 7px;border:1px solid var(--line);
+        border-radius:6px;background:#fff;min-width:0}
+  .row textarea{resize:vertical;min-height:52px}
+  footer{display:flex;gap:10px;align-items:center;padding:8px 14px;background:var(--panel);
+         border-top:1px solid var(--line)}
+  footer input[type=range]{flex:1}
+  #tlabel{width:150px;text-align:right;font-variant-numeric:tabular-nums;color:var(--muted)}
+  #toast{position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:#222;color:#fff;
+         padding:8px 16px;border-radius:8px;opacity:0;transition:.25s;pointer-events:none;font-size:13px}
+  #toast.show{opacity:.92}
+  #toast.err{background:#b91c1c}
+  .mini{font-size:12px;color:var(--muted)}
+  .btns{display:flex;gap:6px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<header>
+  <h1>SketchWeave 預覽台</h1>
+  <button id="btnOpen" class="primary">打開資料夾</button>
+  <button id="btnSave" disabled>儲存本場景</button>
+  <button id="btnSaveAll" disabled>全部儲存</button>
+  <button id="btnDist" disabled>重新均分時間</button>
+  <span class="mini" id="sceneName"></span>
+</header>
+
+<main>
+  <div id="stage">
+    <div id="empty">
+      選一個資料夾，裡面放「同名」的插圖與標註：<br>
+      <code>scene-01.png</code> + <code>scene-01.annotation.json</code><br>
+      <span class="mini">（Chrome / Edge 可直接寫回原檔；其他瀏覽器改為下載）</span>
+    </div>
+    <canvas id="cv" style="display:none"></canvas>
+  </div>
+
+  <aside>
+    <div class="sec">
+      <h2>元素順序（點選、↑↓ 調整）</h2>
+      <div id="list"></div>
+    </div>
+    <div class="sec" id="editor" style="flex:1;overflow:auto">
+      <h2>選取元素</h2>
+      <div id="edEmpty" class="mini">尚未選取</div>
+      <div id="edBody" style="display:none">
+        <div class="row"><label>名稱</label><input id="fLabel"></div>
+        <div class="row"><label>開始 ms</label><input id="fStart" type="number" step="10" min="0"></div>
+        <div class="row"><label>時長 ms</label><input id="fDur" type="number" step="10" min="100"></div>
+        <div class="row"><label>字幕</label><textarea id="fSub" rows="2"></textarea></div>
+        <div class="row"><label>區域</label><span id="fRect" class="mini"></span></div>
+        <div class="btns" style="margin-top:8px">
+          <button id="btnUp">↑ 上移</button>
+          <button id="btnDown">↓ 下移</button>
+        </div>
+        <p class="mini" style="margin-top:10px">
+          畫布上：拖框內移動、拖四角縮放。時間軸播放時以「矩形由上往下揭示」示意，
+          實際筆跡與上色由 <code>render.py</code> 產生。
+        </p>
+      </div>
+    </div>
+  </aside>
+</main>
+
+<footer>
+  <button id="btnPlay" disabled>▶ 播放</button>
+  <input id="timeline" type="range" min="0" max="1000" value="0" disabled>
+  <span id="tlabel">0 / 0 ms</span>
+</footer>
+
+<div id="toast"></div>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const IMG_EXT = ['.png', '.jpg', '.jpeg', '.webp'];
+
+const S = { scenes: [], idx: 0, sel: 0, time: 0, playing: false, last: 0 };
+
+function toast(msg, err) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.style.background = err ? '#b91c1c' : '#222';
+  t.style.opacity = .92;
+  clearTimeout(toast._tm);
+  toast._tm = setTimeout(() => { t.style.opacity = 0; }, 2200);
+}
+const scene = () => S.scenes[S.idx] || null;
+
+/* ── 載入 ─────────────────────────────────────────── */
+function baseName(n) {
+  const low = n.toLowerCase();
+  const ext = IMG_EXT.find(e => low.endsWith(e));
+  return ext ? n.slice(0, n.length - ext.length) : null;
+}
+
+async function addPairs(entries) {
+  // entries: [{name, getFile, imgHandle, jsonHandle}]
+  const images = new Map(), jsons = new Map();
+  for (const e of entries) {
+    const b = baseName(e.name);
+    if (b !== null) images.set(b, e);
+    else if (e.name.toLowerCase().endsWith('.annotation.json')) jsons.set(e.name.slice(0, -'.annotation.json'.length), e);
+  }
+  const names = [...images.keys()].filter(b => jsons.has(b)).sort();
+  if (!names.length) { toast('找不到同名的 PNG + annotation.json', true); return; }
+  const loaded = [];
+  for (const b of names) {
+    const imgFile = await images.get(b).getFile();
+    const jsonFile = await jsons.get(b).getFile();
+    const cfg = JSON.parse(await jsonFile.text());
+    const img = await new Promise((res, rej) => {
+      const im = new Image();
+      im.onload = () => res(im);
+      im.onerror = rej;
+      im.src = URL.createObjectURL(imgFile);
+    });
+    if (!cfg.canvas) cfg.canvas = { width: img.naturalWidth, height: img.naturalHeight };
+    loaded.push({ name: b, img, cfg, jsonHandle: jsons.get(b).jsonHandle || null, dirty: false });
+  }
+  S.scenes = loaded; S.idx = 0; S.sel = 0; S.time = 0;
+  $('empty').style.display = 'none';
+  $('cv').style.display = 'block';
+  ['btnSave','btnSaveAll','btnDist','btnPlay','timeline'].forEach(id => $(id).disabled = false);
+  loadScene(0);
+  toast(`載入 ${loaded.length} 個場景`);
+}
+
+async function openDir() {
+  if (window.showDirectoryPicker) {
+    try {
+      const dir = await window.showDirectoryPicker({ mode: 'readwrite' });
+      const entries = [];
+      for await (const [name, h] of dir.entries()) {
+        if (h.kind !== 'file') continue;
+        const isJson = name.toLowerCase().endsWith('.annotation.json');
+        entries.push({ name, getFile: () => h.getFile(), imgHandle: null, jsonHandle: isJson ? h : null });
+      }
+      await addPairs(entries);
+      return;
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+      console.warn(err);
+    }
+  }
+  $('fileInput').click();
+}
+
+function loadScene(i) {
+  S.idx = clamp(i, 0, S.scenes.length - 1);
+  const sc = scene();
+  const cv = $('cv');
+  cv.width = sc.cfg.canvas.width;
+  cv.height = sc.cfg.canvas.height;
+  S.time = 0; S.sel = 0;
+  $('sceneName').textContent = sc.name;
+  refreshUI();
+  render();
+}
+
+/* ── 紙色取樣 ─────────────────────────────────────── */
+function paperColor() {
+  const sc = scene();
+  if (sc._paper) return sc._paper;
+  const t = document.createElement('canvas'); t.width = 1; t.height = 1;
+  const c = t.getContext('2d');
+  c.drawImage(sc.img, 2, 2, 1, 1, 0, 0, 1, 1);
+  const d = c.getImageData(0, 0, 1, 1).data;
+  sc._paper = `rgb(${d[0]},${d[1]},${d[2]})`;
+  return sc._paper;
+}
+
+/* ── 時間 ─────────────────────────────────────────── */
+function totalMs() {
+  const sc = scene(); if (!sc) return 1000;
+  let m = sc.cfg.sceneDurationMs || 0;
+  for (const e of sc.cfg.elements) m = Math.max(m, (+e.startMs || 0) + (+e.durationMs || 0) + 600);
+  return Math.max(600, m);
+}
+
+/* ── 繪製 ─────────────────────────────────────────── */
+function render() {
+  const sc = scene(); if (!sc) return;
+  const cv = $('cv'), ctx = cv.getContext('2d');
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  ctx.drawImage(sc.img, 0, 0, cv.width, cv.height);
+  const t = S.time;
+  ctx.fillStyle = paperColor();
+  for (const e of sc.cfg.elements) {
+    const r = e.region;
+    const p = clamp((t - (+e.startMs || 0)) / Math.max(1, +e.durationMs || 1), 0, 1);
+    if (p >= 1) continue;
+    const h = Math.round(r.height * p);
+    ctx.fillRect(r.x, r.y + h, r.width, r.height - h);
+  }
+  if (!S.playing) drawBoxes(ctx, sc);
+  drawSubtitle(ctx, sc, t);
+  const el = $('tlabel');
+  if (el) el.textContent = `${Math.round(t)} / ${totalMs()} ms`;
+}
+
+function drawBoxes(ctx, sc) {
+  const colors = ['#dc3c32','#2882dc','#e6961e','#28a05a','#a050c8','#c85a82','#5a5a5a','#0096a0'];
+  sc.cfg.elements.forEach((e, i) => {
+    const r = e.region, col = colors[i % colors.length];
+    const sel = i === S.sel;
+    ctx.lineWidth = sel ? 4 : 2;
+    ctx.setLineDash(sel ? [] : [7, 5]);
+    ctx.strokeStyle = col;
+    ctx.strokeRect(r.x + 1, r.y + 1, r.width - 2, r.height - 2);
+    ctx.setLineDash([]);
+    // 編號標籤
+    const txt = `${i + 1}`;
+    ctx.font = 'bold 20px system-ui, sans-serif';
+    const tw = ctx.measureText(txt).width;
+    const bh = 26;
+    const ly = Math.max(0, r.y - bh);
+    ctx.fillStyle = col;
+    ctx.fillRect(r.x, ly, 26 + tw, 25);
+    ctx.fillStyle = '#fff';
+    ctx.fillText(txt, r.x + (26 + tw) / 2 - tw / 2, ly + 19);
+    if (sel) {
+      const hs = 9;
+      ctx.fillStyle = '#fff'; ctx.strokeStyle = col; ctx.lineWidth = 2;
+      for (const [hx, hy] of handlePts(r)) {
+        ctx.fillRect(hx - hs, hy - hs, hs * 2, hs * 2);
+        ctx.strokeRect(hx - hs, hy - hs, hs * 2, hs * 2);
+      }
+    }
+  });
+}
+
+function handlePts(r) {
+  return [[r.x, r.y], [r.x + r.width, r.y], [r.x + r.width, r.y + r.height], [r.x, r.y + r.height]];
+}
+
+function drawSubtitle(ctx, sc, t) {
+  const els = sc.cfg.elements;
+  const cur = els.find(e => t >= (+e.startMs || 0) && t < (+e.startMs || 0) + (+e.durationMs || 0));
+  const text = (cur && (cur.subtitle || '').trim()) || '';
+  if (!text) return;
+  const W = ctx.canvas.width, H = ctx.canvas.height;
+  const fs = Math.round(H / 34);
+  ctx.font = `bold ${fs}px "Microsoft JhengHei","PingFang TC",sans-serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+  ctx.lineJoin = 'round';
+  // 簡易逐字換行
+  const lines = []; let line = '';
+  for (const ch of text) {
+    if (ctx.measureText(line + ch).width > W * 0.86) { lines.push(line); line = ch; }
+    else line += ch;
+  }
+  if (line) lines.push(line);
+  const lh = Math.round(fs * 1.25);
+  let y = H - Math.round(H * 0.065) - (lines.length - 1) * lh;
+  for (const ln of lines) {
+    ctx.lineWidth = Math.max(3, Math.round(H / 300));
+    ctx.strokeStyle = '#1e1e22';
+    ctx.strokeText(ln, W / 2, y);
+    ctx.fillStyle = '#fff';
+    ctx.fillText(ln, W / 2, y);
+    y += lh;
+  }
+  ctx.textAlign = 'start'; ctx.textBaseline = 'alphabetic';
+}
+
+/* ── 右側 UI ──────────────────────────────────────── */
+function refreshUI() {
+  const sc = scene(); if (!sc) return;
+  const list = $('list'); list.innerHTML = '';
+  sc.cfg.elements.forEach((e, i) => {
+    const d = document.createElement('div');
+    d.className = 'item' + (i === S.sel ? ' sel' : '') + (e._dirty ? ' dirty' : '');
+    d.innerHTML = `<span class="n">${i + 1}</span><span class="lbl"></span>
+      <span class="t">${Math.round((+e.startMs || 0) / 100) / 10}s</span><span class="dot"></span>`;
+    d.querySelector('.lbl').textContent = e.label || e.id || '元素';
+    d.onclick = () => { S.sel = i; refreshUI(); render(); };
+    list.appendChild(d);
+  });
+  const has = sc.cfg.elements.length > 0;
+  $('edEmpty').style.display = has ? 'none' : 'block';
+  $('edBody').style.display = has ? 'block' : 'none';
+  if (has) {
+    const e = sc.cfg.elements[S.sel];
+    $('fLabel').value = e.label || '';
+    $('fStart').value = +e.startMs || 0;
+    $('fDur').value = +e.durationMs || 0;
+    $('fSub').value = e.subtitle || '';
+    $('fRect').textContent = `${e.region.x}, ${e.region.y}, ${e.region.width}×${e.region.height}`;
+  }
+  $('btnSave').disabled = !sc.dirty;
+  $('btnSaveAll').disabled = !S.scenes.some(s => s.dirty);
+  $('btnSave').textContent = sc.jsonHandle ? '儲存本場景' : '下載本場景 JSON';
+  $('timeline').max = totalMs();
+  $('timeline').value = Math.min(S.time, totalMs());
+}
+
+function markDirty(sc, e) {
+  sc.dirty = true;
+  if (e) e._dirty = true;
+  $('btnSave').disabled = false;
+  $('btnSaveAll').disabled = false;
+}
+
+function applyEditor() {
+  const sc = scene(); if (!sc) return;
+  const e = sc.cfg.elements[S.sel];
+  e.label = $('fLabel').value.trim();
+  e.startMs = Math.max(0, Math.round(+$('fStart').value || 0));
+  e.durationMs = Math.max(100, Math.round(+$('fDur').value || 100));
+  e.subtitle = $('fSub').value;
+  markDirty(sc, e);
+  S.time = clamp(S.time, 0, totalMs());
+  refreshUI(); render();
+}
+
+/* ── 畫布互動 ─────────────────────────────────────── */
+let drag = null;
+
+function canvasPoint(ev) {
+  const c = $('cv'), b = c.getBoundingClientRect();
+  return { x: (ev.clientX - b.left) * c.width / b.width, y: (ev.clientY - b.top) * c.height / b.height };
+}
+function scaleFactor() {
+  const c = $('cv'), b = c.getBoundingClientRect();
+  return c.width / Math.max(1, b.width);
+}
+
+$('cv').addEventListener('pointerdown', ev => {
+  const sc = scene(); if (!sc) return;
+  pause();
+  const pt = canvasPoint(ev), els = sc.cfg.elements;
+  const tol = 10 * scaleFactor();
+  const sel = els[S.sel];
+  if (sel) {
+    const pts = handlePts(sel.region);
+    for (let k = 0; k < 4; k++) {
+      if (Math.abs(pt.x - pts[k][0]) <= tol && Math.abs(pt.y - pts[k][1]) <= tol) {
+        drag = { kind: 'corner', k, start: pt, orig: { ...sel.region } };
+        $('cv').setPointerCapture(ev.pointerId);
+        return;
+      }
+    }
+  }
+  // 選取：從上層（後畫的）往下找
+  for (let i = els.length - 1; i >= 0; i--) {
+    const r = els[i].region;
+    if (pt.x >= r.x && pt.x <= r.x + r.width && pt.y >= r.y && pt.y <= r.y + r.height) {
+      S.sel = i;
+      drag = { kind: 'move', start: pt, orig: { ...r } };
+      $('cv').setPointerCapture(ev.pointerId);
+      refreshUI(); render();
+      return;
+    }
+  }
+});
+
+$('cv').addEventListener('pointermove', ev => {
+  if (!drag) return;
+  const sc = scene(), e = sc.cfg.elements[S.sel];
+  const pt = canvasPoint(ev);
+  const dx = pt.x - drag.start.x, dy = pt.y - drag.start.y;
+  const o = drag.orig, cv = $('cv');
+  if (drag.kind === 'move') {
+    e.region.x = Math.round(clamp(o.x + dx, 0, cv.width - o.width));
+    e.region.y = Math.round(clamp(o.y + dy, 0, cv.height - o.height));
+  } else {
+    let x0 = o.x, y0 = o.y, x1 = o.x + o.width, y1 = o.y + o.height;
+    if (drag.k === 0) { x0 = clamp(o.x + dx, 0, x1 - 8); y0 = clamp(o.y + dy, 0, y1 - 8); }
+    if (drag.k === 1) { x1 = clamp(x1 + dx, x0 + 8, cv.width); y0 = clamp(o.y + dy, 0, y1 - 8); }
+    if (drag.k === 2) { x1 = clamp(x1 + dx, x0 + 8, cv.width); y1 = clamp(y1 + dy, y0 + 8, cv.height); }
+    if (drag.k === 3) { x0 = clamp(o.x + dx, 0, x1 - 8); y1 = clamp(y1 + dy, y0 + 8, cv.height); }
+    e.region.x = Math.round(x0); e.region.y = Math.round(y0);
+    e.region.width = Math.round(x1 - x0); e.region.height = Math.round(y1 - y0);
+  }
+  markDirty(sc, e);
+  $('fRect').textContent = `${e.region.x}, ${e.region.y}, ${e.region.width}×${e.region.height}`;
+  render();
+});
+
+$('cv').addEventListener('pointerup', () => { if (drag) { drag = null; refreshUI(); } });
+
+/* ── 播放 ─────────────────────────────────────────── */
+function setTime(t) {
+  S.time = clamp(t, 0, totalMs());
+  $('timeline').value = S.time;
+  render();
+}
+function play() {
+  if (S.playing) return;
+  if (S.time >= totalMs()) S.time = 0;
+  S.playing = true; S.last = performance.now();
+  $('btnPlay').textContent = '⏸ 暫停';
+  requestAnimationFrame(tick);
+}
+function pause() {
+  if (!S.playing) return;
+  S.playing = false;
+  $('btnPlay').textContent = '▶ 播放';
+  render();
+}
+function tick(ts) {
+  if (!S.playing) return;
+  const dt = ts - S.last; S.last = ts;
+  let t = S.time + dt;
+  if (t >= totalMs()) { t = totalMs(); S.time = t; render(); pause(); return; }
+  S.time = t; $('timeline').value = t; render();
+  requestAnimationFrame(tick);
+}
+
+/* ── 儲存 ─────────────────────────────────────────── */
+function cleanCfg(sc) {
+  const c = JSON.parse(JSON.stringify(sc.cfg));
+  c.elements.forEach(e => { delete e._dirty; });
+  return c;
+}
+function download(name, text) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+  a.download = name; a.click(); URL.revokeObjectURL(a.href);
+}
+async function saveScene(i) {
+  const sc = S.scenes[i];
+  const text = JSON.stringify(cleanCfg(sc), null, 2) + '\n';
+  try {
+    if (sc.jsonHandle) {
+      if (sc.jsonHandle.queryPermission) {
+        let p = await sc.jsonHandle.queryPermission({ mode: 'readwrite' });
+        if (p !== 'granted') p = await sc.jsonHandle.requestPermission({ mode: 'readwrite' });
+        if (p !== 'granted') throw new Error('沒有寫入權限');
+      }
+      const w = await sc.jsonHandle.createWritable();
+      await w.write(text); await w.close();
+    } else {
+      download(sc.name + '.annotation.json', text);
+    }
+    sc.dirty = false;
+    sc.cfg.elements.forEach(e => delete e._dirty);
+    return true;
+  } catch (err) {
+    toast('儲存失敗：' + err.message, true);
+    return false;
+  }
+}
+
+/* ── 均分時間 ─────────────────────────────────────── */
+function distribute() {
+  const sc = scene(); if (!sc) return;
+  const els = sc.cfg.elements;
+  const total = totalMs(), lead = 150, gap = 100, tail = 600;
+  const n = els.length;
+  const usable = Math.max(600, total - lead - tail - gap * (n - 1));
+  const share = Math.max(400, Math.round(usable / n));
+  let cur = lead;
+  for (const e of els) {
+    e.startMs = cur; e.durationMs = share; cur += share + gap;
+  }
+  markDirty(sc);
+  refreshUI(); render();
+  toast('已依順序均分時間（記得儲存）');
+}
+
+/* ── 事件綁定 ─────────────────────────────────────── */
+$('btnOpen').onclick = openDir;
+['fLabel', 'fStart', 'fDur', 'fSub'].forEach(id => $(id).addEventListener('change', applyEditor));
+$('btnUp').onclick = () => moveSel(-1);
+$('btnDown').onclick = () => moveSel(1);
+function moveSel(d) {
+  const sc = scene(); if (!sc) return;
+  const i = S.sel, j = i + d;
+  if (j < 0 || j >= sc.cfg.elements.length) return;
+  const els = sc.cfg.elements;
+  [els[i], els[j]] = [els[j], els[i]];
+  els.forEach((e, k) => { e.sequence = k + 1; });
+  S.sel = j;
+  markDirty(sc);
+  refreshUI(); render();
+}
+$('btnPlay').onclick = () => S.playing ? pause() : play();
+$('timeline').oninput = e => { pause(); setTime(+e.target.value); };
+$('btnSave').onclick = async () => { if (await saveScene(S.idx)) { toast('已儲存 ' + scene().name); refreshUI(); } };
+$('btnSaveAll').onclick = async () => {
+  let ok = 0;
+  for (let i = 0; i < S.scenes.length; i++) if (S.scenes[i].dirty && await saveScene(i)) ok++;
+  toast(`已儲存 ${ok} 個場景`); refreshUI();
+};
+$('btnDist').onclick = distribute;
+window.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+  if (e.code === 'Space') { e.preventDefault(); S.playing ? pause() : play(); }
+});
+</script>
+<input type="file" id="fileInput" webkitdirectory multiple style="display:none">
+<script>
+  $('fileInput').addEventListener('change', async ev => {
+    const files = [...ev.target.files];
+    const entries = files.map(f => ({ name: f.name, getFile: async () => f, imgHandle: null, jsonHandle: null }));
+    await addPairs(entries);
+  });
+</script>
+</body>
+</html>

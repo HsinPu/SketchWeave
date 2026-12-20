@@ -1,0 +1,154 @@
+**English** | [繁體中文](README.zh-TW.md)
+
+# SketchWeave
+
+A whiteboard hand-drawing animation skill for AI agents: **SRT in → sketch animation out.**
+
+Each element of an illustration is drawn when its subtitle cue arrives — a pencil tip
+travels the *skeleton* of the linework stroke by stroke, then colour **blooms out from
+the ink lines**. Output is a plain MP4 (vertical or horizontal), optionally with a
+narration track and burned-in subtitles.
+
+```
+SRT ──▶ storyboard ──▶ line-art PNG ──▶ auto regions ──▶ preview console ──▶ MP4
+                                            │                    │
+                                     annotation.json ◀────  drag / reorder / retime
+```
+
+## What is different
+
+- **Auto regions** — `autoregion.py` proposes element boxes from ink-density clustering
+  (a thin horizon line does not glue separate subjects together). No more guessing
+  pixel coordinates by eye; you still reorder / retime in the console.
+- **Vertical first** — 9:16 (720×1280 / 1080×1920) is a first-class output. The
+  illustration is fitted to a paper stage and a subtitle band is reserved.
+- **Narration + subtitles built in** — pass `--audio voice.m4a --srt subs.srt`;
+  subtitle cues also *drive* element timing (a matching `subtitle` text aligns the
+  element to its cue, −120 ms).
+- **Bloom colouring** — colour expands from the ink via a noisy distance field
+  (`--fill bloom`), or sweeps top-to-bottom (`--fill wipe`).
+- **Procedural pencil** — the tip asset is generated in code (no photo hand, no
+  brand marks, no bundled image).
+- **Own renderer** — skeletonisation, stroke tracing, stroke ordering (greedy
+  nearest-endpoint with reversal), mask invariants, H.264/PyAV, ffmpeg mux.
+- **Tests** — `python -m unittest discover -s tests` (13 tests: SRT, schema,
+  masking invariant, render smoke, auto-region).
+
+The pipeline is self-contained and original: auto regions, vertical layout,
+subtitles/audio and bloom fill live in one skill.
+
+## Repository layout
+
+```
+SketchWeave/
+├─ skill/                       ← copy this folder into your agent's skills dir
+│  ├─ SKILL.md                  ← workflow the agent follows
+│  ├─ assets/preview.html       ← local preview console (no server)
+│  └─ scripts/
+│     ├─ wb_common.py           ← schema, scheduling, paper, sizes
+│     ├─ wb_strokes.py          ← ink mask → skeleton → strokes → order
+│     ├─ wb_pen.py              ← procedural pencil
+│     ├─ wb_subs.py             ← SRT parse, subtitle strip painter
+│     ├─ wb_render.py           ← core renderer (ink → colour → hold)
+│     ├─ render.py              ← CLI: image + annotation → MP4
+│     ├─ autoregion.py          ← CLI: auto element boxes + check image
+│     ├─ srtkit.py              ← CLI: SRT parse + scene planning
+│     ├─ merge.py               ← CLI: concat scenes
+│     └─ prepare_env.py         ← .venv bootstrap
+├─ examples/                    ← sample illustration + annotation + demo
+├─ tests/test_core.py
+├─ AGENTS.md / adapters         ← per-agent entry files
+└─ LICENSE (MIT)
+```
+
+## Install
+
+```bash
+git clone https://github.com/HsinPu/SketchWeave.git
+cp -r SketchWeave/skill ~/.hermes/skills/creative/sketch-whiteboard     # or your skills dir
+# Windows: %LOCALAPPDATA%\hermes\skills\creative\sketch-whiteboard
+python SketchWeave/skill/scripts/prepare_env.py      # creates skill/.venv, prints ENV_PY=...
+```
+
+Dependencies: `opencv-python`, `numpy`, `Pillow`, `av`. `ffmpeg` is used if present
+(H.264 + audio mux); otherwise PyAV encodes video (audio mux needs ffmpeg).
+
+## Quick start
+
+```bash
+PY=skill/.venv/Scripts/python.exe          # the ENV_PY printed by prepare_env.py
+
+# 1) SRT → scene plan
+$PY skill/scripts/srtkit.py subs.srt --target-sec 30 --min-sec 25 --max-sec 35
+
+# 2) auto element boxes (also writes a numbered check image)
+$PY skill/scripts/autoregion.py scene-01.png --out scene-01.annotation.json \
+    --preview scene-01-check.png --duration-ms 9000 --max-elements 6
+
+# 3) optional: tweak in the preview console
+#    open skill/assets/preview.html in Chrome/Edge → 打開資料夾 → drag / reorder / save
+
+# 4) render vertical short with narration + subtitles
+$PY skill/scripts/render.py scene-01.png scene-01.annotation.json scene-01.mp4 \
+    --size 9:16 --long-edge 1280 --fps 30 --srt subs.srt --audio voice.m4a
+
+# 5) merge scenes
+$PY skill/scripts/merge.py --inputs s1.mp4 s2.mp4 --output final.mp4
+```
+
+`render.py` prints `OUTPUT=<path>` on the last line.
+
+## Annotation format (`sketch-whiteboard/1`)
+
+```json
+{
+  "schema": "sketch-whiteboard/1",
+  "sceneId": "scene-01",
+  "canvas": {"width": 1672, "height": 941},
+  "sceneDurationMs": 9000,
+  "elements": [
+    {
+      "id": "el-01", "label": "mountain & little monkey", "sequence": 1,
+      "subtitle": "On the monkey mountain, a little monkey sits on top holding a banana.",
+      "region": {"x": 0, "y": 107, "width": 727, "height": 605},
+      "startMs": 0, "durationMs": 3000,
+      "protect": []
+    }
+  ]
+}
+```
+
+- `canvas` must equal the image size; `region` / `protect` are integer pixels in that space.
+- `sequence` = narrative order (setting → subject → action → reaction), 1..N.
+- **Allowed mask** = `region` − later elements' `region` − `protect`; nothing leaks early.
+- `subtitle` = the SRT line for this element; with `--srt`, timing snaps to that cue.
+
+## Render options (excerpt)
+
+| flag | default | meaning |
+|---|---|---|
+| `--size` | `auto` | `auto`, `9:16`, `16:9`, `1:1`, `720x1280` |
+| `--long-edge` | `1080` | long edge for `auto` / ratio sizes |
+| `--fps` | `30` | frame rate |
+| `--ink-ratio` | `0.62` | share of each element's time used for inking |
+| `--fill` | `bloom` | `bloom` (distance field from ink) or `wipe` (top→bottom) |
+| `--paper` | `auto` | `auto` samples the illustration's corner colour |
+| `--no-pen` / `--pen-scale` | – | pencil overlay |
+| `--srt` / `--no-subs` / `--sub-pos` / `--sub-scale` | – | subtitles |
+| `--audio` | – | narration file; runtime lengthens to the audio |
+| `--crf` | `20` | H.264 quality |
+
+## Tests
+
+```bash
+skill/.venv/Scripts/python.exe -m unittest discover -s tests -v
+```
+
+## Licence
+
+MIT © 2026 HsinPu, Hermes Agent. All code, assets and rendering logic are original.
+
+## What changed
+
+- **v0.1.0** — first release: renderer, auto regions, SRT planner, preview console,
+  subtitles + audio mux, scene merge, tests.

@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# 本機產物
+*.raw.mp4
+*.mp4
+!examples/*.mp4
+*.gif
+!examples/*.gif
+
+# OS / editors
+Thumbs.db
+.DS_Store
+.idea/
+.vscode/

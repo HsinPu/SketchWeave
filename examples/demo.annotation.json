@@ -1,0 +1,56 @@
+{
+  "schema": "sketch-whiteboard/1",
+  "sceneId": "scene-01",
+  "canvas": {
+    "width": 1600,
+    "height": 900
+  },
+  "sceneDurationMs": 8800,
+  "elements": [
+    {
+      "id": "el-01",
+      "label": "燈泡：好點子",
+      "sequence": 1,
+      "subtitle": "一個好點子，先畫成一個燈泡。",
+      "region": {
+        "x": 94,
+        "y": 90,
+        "width": 441,
+        "height": 465
+      },
+      "startMs": 150,
+      "durationMs": 2616,
+      "protect": []
+    },
+    {
+      "id": "el-02",
+      "label": "書堆：累積",
+      "sequence": 2,
+      "subtitle": "把想法堆成一本一本的書。",
+      "region": {
+        "x": 671,
+        "y": 378,
+        "width": 368,
+        "height": 277
+      },
+      "startMs": 2866,
+      "durationMs": 2616,
+      "protect": []
+    },
+    {
+      "id": "el-03",
+      "label": "火箭：升空",
+      "sequence": 3,
+      "subtitle": "最後，讓它升空。",
+      "region": {
+        "x": 1127,
+        "y": 166,
+        "width": 360,
+        "height": 476
+      },
+      "startMs": 5582,
+      "durationMs": 2616,
+      "protect": []
+    }
+  ]
+}

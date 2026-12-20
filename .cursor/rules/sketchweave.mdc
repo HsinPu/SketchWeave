@@ -1,0 +1,18 @@
+---
+description: SketchWeave whiteboard animation skill — read AGENTS.md first
+globs:
+alwaysApply: true
+---
+
+Read `AGENTS.md` at the repo root and `skill/SKILL.md` before acting.
+
+Key commands (repo root):
+
+- `python skill/scripts/prepare_env.py` → creates `skill/.venv`, prints `ENV_PY=`
+- `skill/.venv/Scripts/python.exe skill/scripts/srtkit.py <srt>` → scene plan
+- `... autoregion.py <png> --out <annotation.json> --preview <check.png>`
+- `... render.py <png> <annotation.json> <out.mp4> --size 9:16 --long-edge 1280 [--srt ...] [--audio ...]`
+- `... merge.py --inputs a.mp4 b.mp4 --output final.mp4`
+- `... -m unittest discover -s tests -v` (13 tests)
+
+Workflow rule: stop and wait for confirmation after every step.
