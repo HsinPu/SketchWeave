@@ -1,7 +1,7 @@
 ---
 name: sketch-whiteboard
 description: "把 SRT 或主題做成白板手繪動畫：自動分區、預覽台調整、可混旁白與字幕。"
-version: 0.11.0
+version: 0.12.0
 author: HsinPu, Hermes Agent
 license: MIT
 platforms: [windows, macos, linux]
@@ -154,7 +154,9 @@ python skill/scripts/prepare_env.py          # 建 .venv 並安裝 opencv-python
   - 反例：衛星（cue4）和錢袋（cue5）畫在同一張圖 → 衛星畫完要等 cue5 才輪到錢袋 → 中間 0.6 秒整頁不動。
   - 正解：衛星一幕、錢袋一幕，中間翻頁轉場。
 - 同一句裡的 2–3 個元素才可以放同一幕（照 `sequence` 順序畫，元素 `durationMs` 蓋到該句結束）。
-- 幕結尾距離下一次翻頁 ≤ 0.3 秒（`merge.py` 的翻頁 0.45 秒會吃掉這段）；不要讓元素提早畫完晾在那。
+- **每幕提早約 1 秒畫完**（使用者 2026-12 定案）：元素 `durationMs` 收到「句子結束前 1.0 秒」→ 最後 1 秒是沒有鉛筆的完整圖＋字幕還在唸，觀眾看得完再翻頁；不要念完才剛畫完、馬上轉場。
+  - 切點 `cut = 下一句開始 − 0.05 秒`（`merge.py` 翻頁 0.45 秒在 cut 之後），所以完整圖實際停留約 1.3 秒。
+  - 對應做法：`fe = (cue_end − 1.0 − cut) × fps`、`fs = (cue_start − cut) × fps − 3`、`--no-sync --hold-ms 0`、`cut` 對齊 30fps 影格。
 - 只有「同一句、兩個元素」才需要一個元素接一個元素；跨句就拆幕。
 
 ## 出片檢查（強制）
@@ -183,6 +185,8 @@ python skill/scripts/prepare_env.py          # 建 .venv 並安裝 opencv-python
 ```
 
 它逐幀縮圖比對，列出「畫面靜止 ≥ 250ms」的區段（結尾 hold 不算）並提示 `pause a–b (x.xxs)`。
+
+**有刻意留收尾停頓時**（上面「每幕提早 1 秒畫完」）→ 加 `--cuts 幕切點檔`：一行一個切點秒數（含最後總長），切點前 ≤ `--hold-max`（預設 1.8 秒）的靜止會標成 `[收尾停頓，預期]`、不算停頓；剩下的才是要修的真停頓。
 
 - 有列出 → 修：① 下一個元素 `startMs` 提早（直接接在前一個元素結束）② 或把這兩句**拆成兩幕**（最乾淨）③ 或縮短音檔句子間隔；改完重跑 `checkpauses.py`。
 - 沒列出 → 過關。

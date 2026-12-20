@@ -192,6 +192,10 @@ MIT © 2026 HsinPu, Hermes Agent. All code, assets and rendering logic are origi
 
 ## What changed
 
+- **v0.12.0** — pacing: finish each element ~1 s before its sentence ends (full picture
+  holds ~1.3 s before the page flips; cut = next cue start − 0.05 s) — SKILL.md 一幕一句 rule
+  updated; `checkpauses.py` gains `--cuts` / `--hold-max` so intentional end holds are tagged
+  `[收尾停頓，預期]` instead of being counted as pauses.
 - **v0.11.0** — ratio metadata is written by the pipeline (`setsar=1` in render/merge)
   and checked by the new `skill/scripts/checkvideo.py`: SAR must be 1:1 and DAR must match
   `--expect 9:16|16:9` (a missing SAR made players squash 9:16 videos into a square).
