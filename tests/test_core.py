@@ -216,6 +216,25 @@ class TestRenderer(unittest.TestCase):
             self.assertTrue(ok)
             self.assertEqual(frame.shape[:2], (160, 280))
 
+    def test_photo_to_lineart(self):
+        from photo2lineart import photo_to_lineart
+        img = np.full((300, 240, 3), (200, 120, 60), np.uint8)          # 藍背景
+        cv2.ellipse(img, (120, 150), (70, 90), 0, 0, 360, (170, 200, 240), -1)  # 臉色
+        cv2.rectangle(img, (55, 40), (185, 80), (30, 30, 30), -1)        # 頭髮
+        cv2.circle(img, (95, 140), 7, (40, 40, 40), -1)
+        cv2.circle(img, (145, 140), 7, (40, 40, 40), -1)
+        cv2.ellipse(img, (120, 185), (25, 8), 0, 0, 180, (60, 60, 160), 2)     # 嘴巴
+        with tempfile.TemporaryDirectory() as td:
+            src = Path(td) / "p.jpg"
+            dst = Path(td) / "o.png"
+            cv2.imwrite(str(src), img)
+            box = photo_to_lineart(str(src), str(dst), size="9:16", long_edge=320)
+            out = cv2.imread(str(dst))
+            self.assertEqual(out.shape[:2], (box["canvas"]["height"], box["canvas"]["width"]))
+            self.assertTrue(np.allclose(out[2, 2], (215, 235, 245)))     # 紙底色 #F5EBD7（BGR）
+            self.assertGreater(int((out.max(axis=2) < 90).sum()), 100)   # 有墨線
+            self.assertGreater(box["box"]["width"], 10)
+
     def test_merge_transition_keeps_timing(self):
         import shutil as _sh
         import subprocess as _sp

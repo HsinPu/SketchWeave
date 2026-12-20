@@ -38,7 +38,7 @@ scene-01.png ──▶ autoregion.py ──▶ annotation.json（＋編號檢查
 - **鏡頭推近**：每個元素有自己的鏡頭——緩動推到元素的框（`--camera-zoom` 上限 1.45）、作畫時慢慢再推近、結尾拉回全景（`--camera off` 可關）。
 - **收尾點綴**：元素加 `"accent": "underline" | "highlight" | "circle"`，上色後補一筆手繪底線／螢光筆／圈圈（`--no-accents` 可關）。
 - **自己的渲染器**：骨架化、筆畫追蹤、筆畫排序（最近端點貪婪＋可反轉）、遮罩不變量、H.264/PyAV、ffmpeg 混音。
-- **有測試**：`python -m unittest discover -s tests`（16 個測試：SRT、schema、遮罩不變量、鏡頭、點綴、線稿模式、渲染冒煙、自動分區）。
+- **有測試**：`python -m unittest discover -s tests`（18 個測試：SRT、schema、遮罩不變量、鏡頭、點綴、線稿模式、渲染冒煙、自動分區、照片轉線稿、合併轉場）。
 
 本 repo 是獨立、原創的實作：自動分區、直式、字幕音軌、暈染上色都在同一條流程裡。
 
@@ -49,6 +49,7 @@ SketchWeave/
 ├─ skill/                       ← 把這個資料夾複製到 agent 的 skills 目錄
 │  ├─ SKILL.md                  ← agent 照著做的工作流
 │  ├─ references/image-prompts.md ← 生圖提示詞模板 + 檢查清單
+│  ├─ references/real-people-photos.md ← 真實人物：授權照片 → 手繪稿
 │  ├─ assets/preview.html       ← 本機預覽台（不用 server）
 │  └─ scripts/
 │     ├─ wb_common.py           ← schema、排程、紙張、尺寸
@@ -59,7 +60,8 @@ SketchWeave/
 │     ├─ render.py              ← CLI：圖 + 標註 → MP4
 │     ├─ autoregion.py          ← CLI：自動元素框 + 檢查圖
 │     ├─ srtkit.py              ← CLI：SRT 解析 + 分鏡
-│     ├─ merge.py               ← CLI：多幕合併
+│     ├─ merge.py               ← CLI：多幕合併（翻頁轉場）
+│     ├─ photo2lineart.py       ← CLI：授權照片 → 紙底＋墨線＋淡彩手繪稿
 │     └─ prepare_env.py         ← .venv 安裝
 ├─ examples/                    ← 程式 demo（make_demo.py）＋現成可跑的範例包
 │  └─ news-ai-math/             ← 3 張 AI 插圖 + 標註 + SRT（30 秒直式）
@@ -153,6 +155,7 @@ MIT © 2026 HsinPu, Hermes Agent。程式、素材與渲染邏輯皆為原創。
 
 ## 版本紀錄
 
+- **v0.5.0** — 真實人物：新增 `skill/scripts/photo2lineart.py`（授權照片 → 紙底＋墨線＋淡彩，grabCut 去背、`--box-out` 給元素框）與 `skill/references/real-people-photos.md`（CC0/CC BY 圖源、署名方式、參數表、檢查清單）；SKILL.md 流程改成「真實人物走照片、不走 AI 生圖」。
 - **v0.4.1** — 版面塞更滿：預設自動 trim 到插圖內容 bbox（`--no-trim` 可關）、外距 0.045→0.03、字幕帶改依實際字幕高度計算（不再是固定 20%）、新增 `--zoom`／`--margin`／`--sub-band`；生圖引導改成「構圖緊湊、填滿畫面」（拿掉 generous whitespace）。
 - **v0.4.0** — `merge.py` 新增預設轉場 `flip`（翻頁，450ms）：舊頁以左緣為軸、透視擠壓＋明暗＋頁緣亮線＋投影，露出新的一頁（逐幀合成經 ffmpeg 編碼）；各幕時間軸不變。`slide/fade/wipe/smooth/circle/none` 仍可用。
 - **v0.3.3** — `merge.py` 加幕間轉場：`--transition slide|fade|wipe|smooth|circle|none`（預設 `slide`：新紙從右側滑入）、`--transition-ms 400`；轉場用「上一幕尾巴墊 T＋xfade 重疊」吃回，總長與各幕時間軸不變（旁白字幕不用重算）。

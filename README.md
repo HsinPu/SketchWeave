@@ -53,8 +53,9 @@ scene-01.png ──▶ autoregion.py ──▶ annotation.json  (+ check image)
   and a hand-drawn flourish is added after its colour (`--no-accents` to disable).
 - **Own renderer** — skeletonisation, stroke tracing, stroke ordering (greedy
   nearest-endpoint with reversal), mask invariants, H.264/PyAV, ffmpeg mux.
-- **Tests** — `python -m unittest discover -s tests` (16 tests: SRT, schema,
-  masking invariant, camera, accents, ink-only/pause, render smoke, auto-region).
+- **Tests** — `python -m unittest discover -s tests` (18 tests: SRT, schema,
+  masking invariant, camera, accents, ink-only/pause, render smoke, auto-region,
+  photo-to-lineart, merge transition).
 
 The pipeline is self-contained and original: auto regions, vertical layout,
 subtitles/audio and bloom fill live in one skill.
@@ -66,6 +67,7 @@ SketchWeave/
 ├─ skill/                       ← copy this folder into your agent's skills dir
 │  ├─ SKILL.md                  ← workflow the agent follows
 │  ├─ references/image-prompts.md ← illustration prompt template + checklist
+│  ├─ references/real-people-photos.md ← real people: licensed photo → sketch
 │  ├─ assets/preview.html       ← local preview console (no server)
 │  └─ scripts/
 │     ├─ wb_common.py           ← schema, scheduling, paper, sizes
@@ -76,7 +78,8 @@ SketchWeave/
 │     ├─ render.py              ← CLI: image + annotation → MP4
 │     ├─ autoregion.py          ← CLI: auto element boxes + check image
 │     ├─ srtkit.py              ← CLI: SRT parse + scene planning
-│     ├─ merge.py               ← CLI: concat scenes
+│     ├─ merge.py               ← CLI: concat scenes (page-flip transition)
+│     ├─ photo2lineart.py       ← CLI: licensed photo → paper + ink + colour sketch
 │     └─ prepare_env.py         ← .venv bootstrap
 ├─ examples/                    ← procedural demo (make_demo.py) + ready-to-run packs
 │  └─ news-ai-math/             ← 3 AI illustrations + annotations + SRT (30 s vertical)
@@ -183,6 +186,11 @@ MIT © 2026 HsinPu, Hermes Agent. All code, assets and rendering logic are origi
 
 ## What changed
 
+- **v0.5.0** — real people: new `skill/scripts/photo2lineart.py` (licensed photo →
+  paper + ink lines + flat colour, grabCut cutout, `--box-out` element box) and
+  `skill/references/real-people-photos.md` (where to find CC0/CC BY photos, how to
+  attribute, parameter table, checklist). SKILL.md: use photos instead of AI images
+  for real public figures.
 - **v0.4.1** — fuller framing: auto-trim to the artwork bbox (default on, `--no-trim` to
   keep the blank border), outer margin 0.045 → 0.03, subtitle band now computed from the
   real subtitle block height instead of a fixed 20 %, new `--zoom` / `--margin` /

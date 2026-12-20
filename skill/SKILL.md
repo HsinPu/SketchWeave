@@ -1,7 +1,7 @@
 ---
 name: sketch-whiteboard
 description: "把 SRT 或主題做成白板手繪動畫：自動分區、預覽台調整、可混旁白與字幕。"
-version: 0.4.1
+version: 0.5.0
 author: HsinPu, Hermes Agent
 license: MIT
 platforms: [windows, macos, linux]
@@ -52,6 +52,19 @@ metadata:
 - 通過才進入下一步（自動分區／展示給使用者確認）。
 - 若 `autoregion.py` 只切出 1 個框、或墨線太少 → 先懷疑是圖（主體黏在一起／線太淡），回去重生，不要硬改區框。
 
+## 真實人物：照片 → 手繪稿（`photo2lineart.py`）
+
+畫面裡有**真實的公眾人物**時，不要叫 AI 生圖（不會像）；去抓授權照片再轉手繪稿。詳見 `references/real-people-photos.md`。
+
+1. 找圖：**只挑 CC0／PD／CC BY／CC BY-SA**（Wikimedia Commons、SpaceX 官方 Flickr＝CC0、NASA＝PD）；**不要** Getty／Reuters／新聞站／社群截圖。CC BY 要署名；CC BY-SA 要署名＋衍生同授權。來源與授權寫進影片說明或 `CREDITS.md`。
+2. 轉檔：
+   ```bash
+   <ENV_PY> skill/scripts/photo2lineart.py 照片.jpg 手繪稿.png \
+       --size 9:16 --long-edge 1280 --fill 0.45 --box-out 手繪稿.box.json
+   ```
+   輸出＝紙底＋墨線＋淡彩；`--box-out` 的 `box` 直接當元素 `region`（不用再 autoregion）。
+3. 一樣要**自己用視覺看一次**（像不像本人、背景乾不乾淨、五官有沒有被吃掉）；不像就調參數（`--block/--detail/--fill`）或換照片，再跑 `render.py`。
+
 ## 標註檔（`*.annotation.json`）
 
 ```json
@@ -88,6 +101,7 @@ metadata:
    只有主題時：先寫口播稿（短片 50–60 秒、一支一個主題）→ 產生 SRT → 再跑 `srtkit.py`。
    輸出：每幕編號、核心意思、畫面主體、對應字幕區間、`sceneDurationMs`。**停，等確認。**
 2. **線稿**：照 `references/image-prompts.md` 的生圖引導——先寫「圖 brief」（2–4 個元素、各有動作、位置）→ 選風格 preset（A 馬克筆塗鴉＝預設最穩；B 水墨淡彩）→ 套模板生圖 → **自己用視覺看一次圖，逐條照「生圖檢查（強制）」核對；沒達到預期就改提示詞重新生成（最多 2–3 次）**。命名 `assets/whiteboard/<專案>/scene-01-<名稱>.png`。**停，展示並等確認。**
+   - 若畫面有**真實人物**（公眾人物）→ 不走生圖，改抓授權照片走 `photo2lineart.py`（見「真實人物：照片 → 手繪稿」）。
 3. **自動分區**
    ```bash
    <ENV_PY> skill/scripts/autoregion.py 圖片.png --out 同名.annotation.json \
