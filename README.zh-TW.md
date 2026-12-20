@@ -16,7 +16,7 @@ SRT ──▶ 分鏡 ──▶ 線稿 PNG ──▶ 自動分區 ──▶ 預�
 
 - **自動分區**：`autoregion.py` 用「墨線密度分群」提出元素框（細長的地平線不會把不同主體黏在一起），不用再靠 LLM 目測像素座標；順序與時間仍在預覽台調整。
 - **直式優先**：9:16（720×1280 / 1080×1920）是一等公民——插圖自動 fit 進紙張舞台，底部保留字幕帶。
-- **旁白＋字幕內建**：`--audio voice.m4a --srt subs.srt`；字幕還會**驅動時序**（元素的 `subtitle` 對到字幕句 → 自動對齊該句，−120ms 起畫）。
+- **自備旁白＋字幕**：`--audio voice.m4a --srt subs.srt`；字幕還會**驅動時序**（元素的 `subtitle` 對到字幕句 → 自動對齊該句，−120ms 起畫）。**skill 不生成配音**，只把現成音檔混進成片（不給 `--audio` 也能單獨燒字幕）。
 - **暈染上色**：顏色以帶噪聲的距離場從墨線往外擴散（`--fill bloom`），或由上而下擦過（`--fill wipe`）。
 - **程式化鉛筆**：筆尖素材由程式生成（沒有真人手照片、沒有品牌字樣、不夾帶圖片檔）。
 - **自己的渲染器**：骨架化、筆畫追蹤、筆畫排序（最近端點貪婪＋可反轉）、遮罩不變量、H.264/PyAV、ffmpeg 混音。
@@ -74,7 +74,7 @@ $PY skill/scripts/autoregion.py scene-01.png --out scene-01.annotation.json \
 # 3) 可選：開預覽台調整
 #    Chrome/Edge 開 skill/assets/preview.html → 打開資料夾 → 拖框/排序/儲存
 
-# 4) 渲染直式短片（含旁白＋字幕）
+# 4) 渲染直式短片（自備旁白音檔＋字幕）
 $PY skill/scripts/render.py scene-01.png scene-01.annotation.json scene-01.mp4 \
     --size 9:16 --long-edge 1280 --fps 30 --srt subs.srt --audio voice.m4a
 
@@ -131,4 +131,5 @@ MIT © 2026 HsinPu, Hermes Agent。程式、素材與渲染邏輯皆為原創。
 
 ## 版本紀錄
 
+- **v0.1.1** — 文件：寫清楚旁白是自備音檔（skill 只混音，不生成配音）。
 - **v0.1.0** — 首發：渲染器、自動分區、SRT 分鏡、預覽台、字幕＋音軌、多幕合併、測試。

@@ -1,7 +1,7 @@
 ---
 name: sketch-whiteboard
-description: "把 SRT 或主題做成白板手繪動畫：自動分區、預覽台調整、渲染含旁白與字幕。"
-version: 0.1.0
+description: "把 SRT 或主題做成白板手繪動畫：自動分區、預覽台調整、可混旁白與字幕。"
+version: 0.1.1
 author: HsinPu, Hermes Agent
 license: MIT
 platforms: [windows, macos, linux]

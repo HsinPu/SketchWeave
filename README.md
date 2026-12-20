@@ -22,9 +22,10 @@ SRT ──▶ storyboard ──▶ line-art PNG ──▶ auto regions ──▶
   pixel coordinates by eye; you still reorder / retime in the console.
 - **Vertical first** — 9:16 (720×1280 / 1080×1920) is a first-class output. The
   illustration is fitted to a paper stage and a subtitle band is reserved.
-- **Narration + subtitles built in** — pass `--audio voice.m4a --srt subs.srt`;
-  subtitle cues also *drive* element timing (a matching `subtitle` text aligns the
-  element to its cue, −120 ms).
+- **Bring your own narration + subtitles** — pass `--audio voice.m4a --srt subs.srt`;
+  subtitles also *drive* element timing (a matching `subtitle` text aligns the
+  element to its cue, −120 ms). The skill does **not** generate voice-over; it
+  muxes an existing audio file (the `--srt` workflow works without audio too).
 - **Bloom colouring** — colour expands from the ink via a noisy distance field
   (`--fill bloom`), or sweeps top-to-bottom (`--fill wipe`).
 - **Procedural pencil** — the tip asset is generated in code (no photo hand, no
@@ -88,7 +89,7 @@ $PY skill/scripts/autoregion.py scene-01.png --out scene-01.annotation.json \
 # 3) optional: tweak in the preview console
 #    open skill/assets/preview.html in Chrome/Edge → 打開資料夾 → drag / reorder / save
 
-# 4) render vertical short with narration + subtitles
+# 4) render vertical short (bring your own narration file + subtitles)
 $PY skill/scripts/render.py scene-01.png scene-01.annotation.json scene-01.mp4 \
     --size 9:16 --long-edge 1280 --fps 30 --srt subs.srt --audio voice.m4a
 
@@ -150,5 +151,7 @@ MIT © 2026 HsinPu, Hermes Agent. All code, assets and rendering logic are origi
 
 ## What changed
 
+- **v0.1.1** — docs: clarify narration is bring-your-own (the skill muxes an audio
+  file, it does not generate voice-over).
 - **v0.1.0** — first release: renderer, auto regions, SRT planner, preview console,
   subtitles + audio mux, scene merge, tests.
