@@ -50,7 +50,25 @@ no watermark, no 3D, no photorealism.
 - 用 B 時：色塊要**淡、面積小**；大片深色（深海底、夜空）會被當成墨線，起筆段會變成大塊黑。
 - 想要「乾淨線稿」風：把 A 的 `flat muted color fills` 拿掉，改成 `white paper, line art only`。
 
-實際生成範例：`style-samples/preset-a-marker.jpg`（A）、`style-samples/preset-b-watercolour.jpg`（B）。
+**C. 紙偶（paper puppet／剪紙偶戲）**
+
+```text
+Handmade paper puppet / paper cut-out illustration: everything is made of layered scissor-cut
+paper pieces with flat muted colours (cream, coral red, mustard yellow, teal, charcoal) on a
+warm cream paper background, each piece has a thin darker paper edge and a soft drop shadow,
+small metal brads / rivets at the joints (shoulder, elbow, hip), slightly rough cut edges,
+visible paper grain, like a little paper puppet theatre. One rich scene, compact composition
+filling the frame: <SCENE: 每個元素一句，含位置與動作>. Flat 2D, frontal view, clean
+background, <vertical|horizontal> composition. Absolutely NO text, NO words, NO letters,
+NO numbers, NO labels, NO logos, no 3D render, no photorealism.
+```
+
+- 用 C 時：**沒有深色描邊**——引擎靠「紙片邊緣＋投影」抽線，照樣會沿邊緣落墨再暈開上色（已實測 OK）。
+- 不要讓紙偶／紙片是深色大面積（投影會被當成墨線，起筆段會變一片黑）；背景要單一素紙。
+- 關節的兩腳釘（brads）是這個風格的靈魂，記得寫進提示詞；每個角色都要有可動關節（肩、肘、髖）。
+- 整支影片用同一套紙張色＋同一組平塗色；不要混 A/B 風。
+
+實際生成範例：`style-samples/preset-a-marker.jpg`（A）、`style-samples/preset-b-watercolour.jpg`（B）、`style-samples/preset-c-paper-puppet.jpg`（C）。
 
 ## 3. 把 brief 套進模板（實際用的句子）
 

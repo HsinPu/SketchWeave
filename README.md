@@ -190,6 +190,10 @@ MIT © 2026 HsinPu, Hermes Agent. All code, assets and rendering logic are origi
 
 ## What changed
 
+- **v0.9.0** — new style **preset C: paper puppet** (layered scissor-cut paper, drop shadows,
+  brad joints, paper grain) in `references/image-prompts.md`, with a generated sample
+  (`references/style-samples/preset-c-paper-puppet.jpg`); verified it renders through the
+  pipeline (edges drawn from paper edges/shadows, then colour blooms).
 - **v0.8.1** — `examples/musk-30s/demo.mp4` is now video-only (audio stream stripped): example
   renders in the repo carry no narration; SKILL.md delivery step notes it.
 - **v0.8.0** — accents are now **off by default** (`--accents` to enable); SKILL.md adds a
