@@ -1,7 +1,7 @@
 ---
 name: sketch-whiteboard
 description: "把 SRT 或主題做成白板手繪動畫：自動分區、預覽台調整、可混旁白與字幕。"
-version: 0.9.2
+version: 0.10.0
 author: HsinPu, Hermes Agent
 license: MIT
 platforms: [windows, macos, linux]
@@ -24,7 +24,7 @@ metadata:
 
 1. **元素（element）**：一幕拆成數個依敘事順序出場的元素，每個元素是一個矩形 `region` 加上 `startMs` / `durationMs`。
 2. **允許遮罩**：元素的可畫範圍 = 自己的 `region` − 後續元素的 `region` − 自己的 `protect`。未開始的元素在成片裡完全不露線。
-3. **每元素兩段**：`ink`（沿骨架筆畫連續落墨，佔 `--ink-ratio`，預設 0.62）→ `color`（`bloom`：距離場讓顏色由墨線往外暈開，進度以「已覆蓋面積比例」推進所以一路動到最後一幀；`wipe`：由上而下）。全部畫完後停留 `--hold-ms`（預設 650）。
+3. **每元素兩段**：`ink`（沿骨架筆畫連續落墨，佔 `--ink-ratio`，預設 0.62）→ `color`（`bloom`：距離場讓顏色由墨線往外暈開，進度以「已覆蓋面積比例」推進＋起始 8%，所以一路動到最後一幀；`wipe`：由上而下）。全部畫完後停留 `--hold-ms`（預設 650）。
 4. **字卡與遮罩無關**：`direction` / `handPath` 這類座標在 SketchWeave 不需要，筆跡由骨架自動決定。
 5. **鏡頭與點綴（豐富感）**：預設 `--camera focus`——每個元素會有自己的鏡頭（緩動推近到它的框、作畫時再慢推 1.04×、全部畫完拉回全景）。**收尾點綴（`accent`）預設關**——使用者偏好不要藍色圈圈、也不要紅色底線；要開得在 render 加 `--accents`，元素才會有 `"accent": "underline" | "highlight" | "circle"` 的手繪收尾。鉛筆會隨筆畫方向傾斜。
 
@@ -123,9 +123,10 @@ metadata:
    <ENV_PY> skill/scripts/render.py 圖片.png 同名.annotation.json 成片.mp4 \
        --size 9:16 --long-edge 1280 --fps 30 \
        [--srt 字幕.srt] [--audio 旁白.m4a] [--fill bloom|wipe] [--camera focus|off] \
-       [--no-pen] [--accents] [--paper auto] [--ink-only] [--line-pause 0]
+       [--no-pen] [--accents] [--paper auto] [--ink-only] [--line-pause 0] \
+       [--ink-block 15] [--ink-c 10] [--hold-ms 650]
    ```
-   `--ink-only`：只畫線稿、不上色（成片停在線稿）。`--line-pause N`：每個元素線稿畫完後、上色前停 N ms（猜謎／教學節奏）。
+   `--ink-only`：只畫線稿、不上色（成片停在線稿）。`--ink-block` / `--ink-c`：墨線自適應閾值（紙偶等**柔邊風格用 `--ink-block 21 --ink-c 6`**，不然墨線只抓到零星片段，畫出來的輪廓會很淺）。`--line-pause N`：每個元素線稿畫完後、上色前停 N ms（猜謎／教學節奏）。
    抽查 3 幀：開場（乾淨紙底）、任一中段（未輪到的元素不露線）、結尾（完整圖）與音字同步。**停，等確認。**
    渲染完跑 `checkpauses.py 成片.mp4`（多幕在合併後跑）確認沒有非預期停頓（見「停頓檢查（強制）」）。
 6. **多幕合併**（僅多幕）
@@ -135,6 +136,7 @@ metadata:
    ```
    預設 `flip`（翻頁：舊頁以左緣為軸翻走——透視擠壓＋明暗＋陰影——露出新的一頁；逐幀合成）。`slide` 是橫向滑入，`none` 是硬切。轉場時間用「上一幕尾巴墊 T + 重疊吃回」，總長與各幕本地時間軸都不變（旁白／字幕不必重算）。輸入含音軌時自動退回無損硬切。
 7. 交付：成片路徑、每幕秒數、使用的指令。
+   - **多幕手動切點**：切點對齊 30fps 影格（`cut_f = round(cut*30)`），每幕 `sceneDurationMs` 設成整數影格；render 一律 `--no-sync --hold-ms 0`（`--no-sync` 現在不會再被字幕結尾拉長）。否則每幕多 1–2 幀，9 幕累加會漂 0.5 秒 → 字幕跟旁白不同步、最後一幕在該結束時還沒畫完。
    - 放進 repo／對外分享的範例成片**不帶音軌**（旁白是私有克隆聲，不外流）：`ffmpeg -i in.mp4 -c:v copy -an out.mp4`。
 
 ## 安裝與環境

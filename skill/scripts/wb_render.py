@@ -40,6 +40,8 @@ class RenderConfig:
     grain: bool = True
     bg_tol: int = 22                 # 與背景色的差異容差（總和 |ΔB|+|ΔG|+|ΔR|）
     ink_ratio: float = 0.62
+    ink_block: int = 15              # 墨線自適應閾值區塊（紙偶等柔邊風格可拉大到 21）
+    ink_c: int = 10                  # 墨線自適應閾值 C（越小墨線越完整；柔邊風格用 6）
     fill_mode: str = "bloom"        # bloom | wipe
     pen: bool = True
     pen_scale: float = 0.85
@@ -74,19 +76,58 @@ def _norm_text(s: str) -> str:
     return "".join(keep)
 
 
+def background_region(bgr: np.ndarray, bg_bgr: np.ndarray, tol: int = 22) -> np.ndarray:
+    """背景＝「和 bg 相近」且「連到畫布邊界」的區域。
+
+    只算邊界連通：封閉在輪廓裡面的淡色（臉、白色機身、奶油色紙片）不算背景，
+    不然這些地方會被換成紙底 → 成片看起來褪色、輪廓變淺。
+    """
+    diff = np.abs(bgr.astype(np.int16) - bg_bgr.reshape(1, 1, 3)).sum(axis=2)
+    near = (diff <= tol).astype(np.uint8)
+    n, lab = cv2.connectedComponents(near, connectivity=4)
+    if n <= 1:
+        return np.zeros(diff.shape, bool)
+    border = np.unique(np.concatenate([lab[0, :], lab[-1, :], lab[:, 0], lab[:, -1]]))
+    border = border[border > 0]
+    if border.size == 0:
+        return np.zeros(diff.shape, bool)
+    return np.isin(lab, border)
+
+
 def sample_background(bgr: np.ndarray) -> np.ndarray:
-    """四角內縮取樣，回傳插圖背景色（BGR 中位數）。"""
+    """插圖背景色＝「連到邊界、面積最大」的那塊顏色群的中位數。
+
+    以前的四角取樣遇到紙偶／雲朵（四角是彩色紙片）會把背景判成彩色；
+    改成候選色群各自做邊界連通、取面積最大的那塊，素紙底就抓得對。
+    """
     h, w = bgr.shape[:2]
-    m = max(3, min(h, w) // 50)
-    patches = [bgr[:m, :m], bgr[:m, -m:], bgr[-m:, :m], bgr[-m:, -m:]]
-    px = np.concatenate([p.reshape(-1, 3) for p in patches], axis=0).astype(np.float32)
+    s = 160.0 / max(h, w)
+    sw, sh = max(4, int(round(w * s))), max(4, int(round(h * s)))
+    small = cv2.resize(bgr, (sw, sh), interpolation=cv2.INTER_AREA)
+    flat = small.reshape(-1, 3).astype(np.int32)
+    q = flat // 16
+    key = q[:, 0] * 1024 + q[:, 1] * 32 + q[:, 2]
+    vals, counts = np.unique(key, return_counts=True)
+    order = np.argsort(counts)[::-1][:6]
+    best_area, best_cand = -1, None
+    for i in order:
+        cand = np.median(flat[key == vals[i]], axis=0).astype(np.int16)
+        area = int(background_region(small, cand, 22).sum())
+        if area > best_area:
+            best_area, best_cand = area, cand
+    if best_cand is None or best_area < 0.05 * flat.shape[0]:
+        m = max(3, min(h, w) // 50)
+        patches = [bgr[:m, :m], bgr[:m, -m:], bgr[-m:, :m], bgr[-m:, -m:]]
+        px = np.concatenate([p.reshape(-1, 3) for p in patches], axis=0).astype(np.float32)
+        return np.median(px, axis=0).astype(np.int16)
+    region = background_region(small, best_cand, 22)
+    px = small[region].astype(np.float32)
     return np.median(px, axis=0).astype(np.int16)
 
 
 def artwork_mask(bgr: np.ndarray, bg_bgr: np.ndarray, tol: int = 22) -> np.ndarray:
-    """非背景像素（線條 + 色塊），背景雜訊不包含在內。"""
-    diff = np.abs(bgr.astype(np.int16) - bg_bgr.reshape(1, 1, 3)).sum(axis=2)
-    return diff > tol
+    """非背景像素（線條 + 色塊）；只把連到邊界的 bg 近似色當背景。"""
+    return ~background_region(bgr, bg_bgr, tol)
 
 
 class Camera:
@@ -178,7 +219,9 @@ class Renderer:
         self.elements = els
         declared = cfg.total_ms or ann.get("sceneDurationMs") or 0
         self.total_ms = scene_total_ms(els, hold_ms=cfg.hold_ms, declared=declared)
-        if self.cues:
+        if self.cues and cfg.sync_srt:
+            # 自動對齊模式才把總長拉到字幕結尾；手動切點（--no-sync）時
+            # 以宣告的 sceneDurationMs 為準，否則每幕多一兩幀、多幕累積會漂移
             self.total_ms = max(self.total_ms, self.cues[-1].end_ms + cfg.hold_ms)
 
         # ── 舞台（把原圖 contain 進可用區域）──
@@ -215,7 +258,7 @@ class Renderer:
 
         # 貼進畫布（舞台可超出畫布：只取可見交集，zoom 才不會爆）
         art_full = artwork_mask(resized, self.bg_bgr, cfg.bg_tol)
-        ink_full = ink_mask(resized) & art_full
+        ink_full = ink_mask(resized, block=cfg.ink_block, c=cfg.ink_c) & art_full
         self.art = np.zeros((self.H, self.W), bool)
         self.ink = np.zeros((self.H, self.W), bool)
         self.final = self.paper.copy()
@@ -523,8 +566,8 @@ class Renderer:
             step = max(1, int(vals.size // 20000))
             srt = np.sort(vals[::step])
             for f in range(frames):
-                # 起始就給 4% 面積（避免上色段一開頭 0.3 秒幾乎沒動）
-                p = min(1.0, 0.04 + 0.96 * ease_in_out_sine((f + 1) / frames))
+                # 起始就給 8% 面積（避免上色段一開頭 0.3 秒幾乎沒動）
+                p = min(1.0, 0.08 + 0.92 * ease_in_out_sine((f + 1) / frames))
                 j = min(srt.size - 1, int(p * (srt.size - 1)))
                 r = float(srt[j]) if srt.size else rmax
                 if f == frames - 1:

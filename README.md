@@ -159,9 +159,10 @@ $PY skill/scripts/merge.py --inputs s1.mp4 s2.mp4 --output final.mp4
 | `--size` | `auto` | `auto`, `9:16`, `16:9`, `1:1`, `720x1280` |
 | `--long-edge` | `1080` | long edge for `auto` / ratio sizes |
 | `--fps` | `30` | frame rate |
-| `--ink-ratio` | `0.62` | share of each element's time used for inking |
+| `--ink-ratio` | `0.62` | share of each element spent on the line pass |
+| `--ink-block` / `--ink-c` | `15` / `10` | adaptive-threshold block / C for ink (soft-edged art: `21` / `6`) |
 | `--fill` | `bloom` | `bloom` (distance field from ink) or `wipe` (top→bottom) |
-| `--paper` | `auto` | `auto` samples the illustration's corner colour |
+| `--paper` | `auto` | `auto` = largest border-connected colour region of the illustration |
 | `--no-pen` / `--pen-scale` | – | pencil overlay |
 | `--camera` | `focus` | `focus` (per-element push-in) or `off` |
 | `--camera-zoom` / `--camera-ease` / `--camera-drift` | `1.45` / `450` / `1.04` | zoom cap, easing ms, slow drift |
@@ -190,6 +191,12 @@ MIT © 2026 HsinPu, Hermes Agent. All code, assets and rendering logic are origi
 
 ## What changed
 
+- **v0.10.0** — outline fidelity & timeline fixes: `--ink-block` / `--ink-c` (adaptive-threshold
+  params; soft-edged art such as paper-puppet needs `--ink-block 21 --ink-c 6`, otherwise only
+  fragments of the outline become ink and drawn outlines look faint); background is now the
+  **largest border-connected colour region** (pale areas enclosed by outlines are no longer
+  replaced by paper); `--no-sync` no longer stretches a scene to the subtitle end (frame-exact
+  manual cuts, no multi-scene drift); bloom start floor 8 %.
 - **v0.9.2** — colour bloom progress now follows **covered area** (quantile of the distance
   field) instead of radius, with a 4 % start floor: the colour keeps moving until the last
   frame (big flat colour areas used to finish 0.3–0.8 s early and look frozen).

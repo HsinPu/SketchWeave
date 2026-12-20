@@ -39,6 +39,8 @@ def _parse_args(argv=None):
     p.add_argument("--fps", type=int, default=30)
     p.add_argument("--crf", type=int, default=20, help="H.264 CRF（越大檔案越小，預設 20）")
     p.add_argument("--ink-ratio", type=float, default=0.62, help="每個元素 ink 段佔比（預設 0.62）")
+    p.add_argument("--ink-block", type=int, default=15, help="墨線閾值區塊（預設 15；柔邊風格用 21）")
+    p.add_argument("--ink-c", type=int, default=10, help="墨線閾值 C（預設 10；柔邊風格用 6，越小墨線越完整）")
     p.add_argument("--fill", default="bloom", choices=["bloom", "wipe"],
                    help="上色方式：bloom 由墨線暈開（預設）/ wipe 由上而下")
     p.add_argument("--paper", default="auto", help="紙底色：auto 取樣插圖背景 / #RRGGBB")
@@ -122,6 +124,7 @@ def main(argv=None) -> int:
         camera_ease_ms=args.camera_ease, camera_drift=args.camera_drift,
         accents=(args.accents and not args.no_accents),
         ink_only=args.ink_only, line_pause_ms=args.line_pause,
+        ink_block=args.ink_block, ink_c=args.ink_c,
         trim=not args.no_trim, zoom=args.zoom, margin=args.margin, sub_band=args.sub_band,
     )
 

@@ -135,7 +135,7 @@ $PY skill/scripts/merge.py --inputs s1.mp4 s2.mp4 --output final.mp4
 ## 渲染選項（節錄）
 
 - `--size auto|9:16|16:9|1:1|720x1280`（預設 auto）、`--long-edge 1080`
-- `--fps 30`、`--ink-ratio 0.62`
+- `--fps 30`、`--ink-ratio 0.62`、`--ink-block 21`／`--ink-c 6`（柔邊風格如紙偶）
 - `--fill bloom|wipe`（預設 bloom：由墨線暈開；wipe：由上而下）
 - `--paper auto`（預設取樣插圖四角背景色）或 `#RRGGBB`
 - `--no-pen`、`--pen-scale 1.0`
@@ -156,6 +156,7 @@ MIT © 2026 HsinPu, Hermes Agent。程式、素材與渲染邏輯皆為原創。
 
 ## 版本紀錄
 
+- **v0.10.0** — 輪廓與時間軸修正：新增 `--ink-block`／`--ink-c`（墨線自適應閾值；紙偶等柔邊風格要 `--ink-block 21 --ink-c 6`，不然墨線只抓到零星片段、成片輪廓看起來很淺）；背景色改成「連到邊界、面積最大的色塊」（被輪廓包住的淡色區域不再被換成紙底）；`--no-sync` 不再被字幕結尾拉長（可做影格精確的手動切點、多幕不漂移）；上色起始下限 8%。
 - **v0.9.2** — 上色（bloom）進度改成「已覆蓋面積比例」（距離場分位數）＋起始 4% 下限：顏色一路動到最後一幀（大色塊以前會提早 0.3–0.8 秒畫完、看起來像停住）；文件補註：圖片四角是彩色紙片時 auto 紙底會變彩色 → 要明確給 `--paper`。
 - **v0.9.1** — `photo2lineart.py --paper-cut`：真人照片可轉「剪紙拼貼肖像」（k 片平塗色紙片由大到小層疊，每片投影＋紙邊＋紙紋；`--k`／`--edge`／`--shadow`／`--palette` 吸色票）。SKILL.md 真實人物第 4 步、`real-people-photos.md` 第 6 節、preset C 註記同步。
 - **v0.9.0** — 新增風格 **preset C：紙偶（paper puppet）**（層疊剪紙、投影、兩腳釘關節、紙紋）到 `references/image-prompts.md`，附生成範例 `references/style-samples/preset-c-paper-puppet.jpg`；實測可進管線（紙片邊緣＋投影當墨線，再暈開上色）。

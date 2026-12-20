@@ -201,6 +201,19 @@ class TestRenderer(unittest.TestCase):
             stats2 = r2.render(Path(td) / "raw.mp4")
             self.assertGreaterEqual(stats2["frames_rendered"], stats["frames_rendered"])
 
+    def test_background_is_border_connected(self):
+        from wb_render import artwork_mask, sample_background
+        img = np.full((200, 200, 3), (194, 227, 243), np.uint8)   # 奶油紙底（BGR）
+        img[:40, :40] = (60, 70, 220)                              # 左上角紅色紙片
+        img[-40:, :60] = (190, 190, 60)                            # 左下角黃色紙片
+        cv2.rectangle(img, (80, 80), (120, 120), (60, 60, 60), 2)  # 線框（框內是紙色）
+        bg = sample_background(img)
+        self.assertLess(int(np.abs(bg.astype(int) - np.array([194, 227, 243])).sum()), 30)
+        art = artwork_mask(img, bg)
+        self.assertTrue(art[100, 100])    # 框內（封閉的同色區）算 art，不會被換成紙底
+        self.assertFalse(art[150, 150])   # 連到邊界的紙底不是 art
+        self.assertTrue(art[20, 20])      # 角落的彩色紙片是 art
+
     def test_render_smoke(self):
         img = make_test_image()
         ann = make_test_ann()
