@@ -64,6 +64,7 @@ SketchWeave/
 │     ├─ photo2lineart.py       ← CLI：授權照片 → 紙底＋墨線＋淡彩手繪稿
 │     ├─ checkpauses.py         ← CLI：掃成片有沒有停頓（畫面靜止段）
 │     ├─ checkvideo.py          ← CLI：出片檢查（尺寸、SAR/DAR 比例、fps、音軌）
+│     ├─ plan_scenes.py         ← CLI：final.srt → 每幕 srt＋annotation＋切點（節奏內建）
 │     └─ prepare_env.py         ← .venv 安裝
 ├─ examples/                    ← 現成可跑的範例包 + demo.mp4（30 秒直式）
 │  └─ musk-30s/                 ← 5 幕：照片手繪稿＋AI 插圖、標註、SRT、CREDITS
@@ -157,6 +158,7 @@ MIT © 2026 HsinPu, Hermes Agent。程式、素材與渲染邏輯皆為原創。
 
 ## 版本紀錄
 
+- **v0.13.0** — 新增 `skill/scripts/plan_scenes.py`：一句一幕，一次產出每幕 `.srt`、`.annotation.json`（影格對齊：提早 1 秒畫完、切點＝下一句 −0.05 秒）、`cuts.txt`（給 `checkpauses --cuts`）與 `manifest.json`；SKILL.md 流程第 1 步改用這支。
 - **v0.12.0** — 節奏：每幕元素提早約 1 秒畫完（完整圖多停約 1.3 秒再翻頁；切點＝下一句開始 − 0.05 秒），SKILL.md「一幕一句」規則更新；`checkpauses.py` 加 `--cuts`／`--hold-max`，刻意留的收尾停頓會標 `[收尾停頓，預期]` 不算停頓。
 - **v0.11.0** — 比例標記自動寫入（render／merge 都加 `setsar=1`）＋新增 `skill/scripts/checkvideo.py` 出片檢查：SAR 必須 1:1、DAR 必須等於 `--expect 9:16|16:9`（SAR 沒標時播放器會把 9:16 壓成正方形）；交付流程改成 `checkpauses.py` → `checkvideo.py`。
 - **v0.10.0** — 輪廓與時間軸修正：新增 `--ink-block`／`--ink-c`（墨線自適應閾值；紙偶等柔邊風格要 `--ink-block 21 --ink-c 6`，不然墨線只抓到零星片段、成片輪廓看起來很淺）；背景色改成「連到邊界、面積最大的色塊」（被輪廓包住的淡色區域不再被換成紙底）；`--no-sync` 不再被字幕結尾拉長（可做影格精確的手動切點、多幕不漂移）；上色起始下限 8%。

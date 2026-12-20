@@ -1,7 +1,7 @@
 ---
 name: sketch-whiteboard
 description: "把 SRT 或主題做成白板手繪動畫：自動分區、預覽台調整、可混旁白與字幕。"
-version: 0.12.0
+version: 0.13.0
 author: HsinPu, Hermes Agent
 license: MIT
 platforms: [windows, macos, linux]
@@ -108,6 +108,11 @@ metadata:
    ```
    只有主題時：先寫口播稿（短片 50–60 秒、一支一個主題）→ 產生 SRT → 再跑 `srtkit.py`。
    輸出：每幕編號、核心意思、畫面主體、對應字幕區間、`sceneDurationMs`。**停，等確認。**
+   **一句一幕、影格對齊**：多幕（每句一幕）時用這支一次生出每幕 SRT＋annotation＋切點（內建節奏：元素提早 1 秒畫完、切點＝下一句開始 −0.05 秒、全部對齊 fps 影格）：
+   ```bash
+   <ENV_PY> skill/scripts/plan_scenes.py work/final.srt --work-dir work --img-dir img        --canvas 720x1280 --audio audio/narration.mp3 [--labels labels.json]
+   ```
+   產出 `work/scene-01.srt`、`img/scene-01.annotation.json`（每幕 1 個元素、region＝整張畫布）、`work/cuts.txt`、`work/manifest.json`。之後再照第 3 步改 `region`／加第二個元素（同一句 2–3 個元素就自己複製成多個 element）。渲染時配 `--no-sync --hold-ms 0`。
 2. **線稿**：照 `references/image-prompts.md` 的生圖引導——先寫「圖 brief」（2–4 個元素、各有動作、位置）→ 選風格 preset（A 馬克筆塗鴉＝預設最穩；B 水墨淡彩；C 紙偶／剪紙偶戲）→ 套模板生圖 → **自己用視覺看一次圖，逐條照「生圖檢查（強制）」核對；沒達到預期就改提示詞重新生成（最多 2–3 次）**。命名 `assets/whiteboard/<專案>/scene-01-<名稱>.png`。**停，展示並等確認。**
    - 若畫面有**真實人物**（公眾人物）→ 不走生圖，改抓授權照片走 `photo2lineart.py`（見「真實人物：照片 → 手繪稿」）。
 3. **自動分區**

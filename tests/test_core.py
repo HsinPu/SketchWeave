@@ -201,6 +201,26 @@ class TestRenderer(unittest.TestCase):
             stats2 = r2.render(Path(td) / "raw.mp4")
             self.assertGreaterEqual(stats2["frames_rendered"], stats["frames_rendered"])
 
+    def test_plan_scenes_pacing(self):
+        from plan_scenes import plan, ms_of_frames
+        cues = [(0.35, 8.55, "a"), (8.85, 15.35, "b"), (15.65, 18.20, "c")]
+        cuts_f, scenes = plan(cues, fps=30, total=18.8, lead_cut=0.05, finish_early=1.0,
+                              start_early=0.10)
+        self.assertEqual(len(scenes), len(cues))
+        # 第一幕：元素在句子結束前 1 秒畫完（收尾停頓 ≥ 1 秒、至少 30 幀）
+        s0 = scenes[0]
+        self.assertEqual(s0["f1"], cuts_f[1])
+        hold0 = (s0["f1"] - s0["f0"]) - s0["fe"]
+        self.assertGreaterEqual(hold0, 30)
+        # 切點 = 下一句開始 − 0.05s（對齊影格）
+        self.assertAlmostEqual(cuts_f[1] / 30.0, 8.80, delta=0.04)
+        # 總長 = 1689? 不是；這裡 total 18.8 → 對齊影格
+        self.assertEqual(cuts_f[-1], round(18.8 * 30))
+        # 短句（2.55s）也要有元素時間（不會負）
+        s2 = scenes[2]
+        self.assertGreater(s2["fe"] - s2["fs"], 30)
+        self.assertEqual(ms_of_frames(30, 30), 1000)
+
     def test_checkvideo_ratio_helpers(self):
         from checkvideo import _ratio, same_ratio
         self.assertEqual(_ratio("9:16"), (9, 16))

@@ -83,6 +83,7 @@ SketchWeave/
 │     ├─ photo2lineart.py       ← CLI: licensed photo → paper + ink + colour sketch
 │     ├─ checkpauses.py         ← CLI: scan the final MP4 for dead air (static runs)
 │     ├─ checkvideo.py          ← CLI: pre-publish check (size, SAR/DAR ratio, fps, audio)
+│     ├─ plan_scenes.py         ← CLI: final.srt → per-scene srt + annotations + cuts (pacing baked in)
 │     └─ prepare_env.py         ← .venv bootstrap
 ├─ examples/                    ← ready-to-run pack + demo.mp4 (30 s vertical)
 │  └─ musk-30s/                 ← 5 scenes: photo sketch + AI pages, annotations, SRT, CREDITS
@@ -192,6 +193,9 @@ MIT © 2026 HsinPu, Hermes Agent. All code, assets and rendering logic are origi
 
 ## What changed
 
+- **v0.13.0** — new `skill/scripts/plan_scenes.py`: one cue = one scene; emits per-scene
+  `.srt`, `.annotation.json` (frame-aligned pacing: finish 1 s early, cut at next cue −0.05 s),
+  `cuts.txt` (for `checkpauses --cuts`) and `manifest.json`; SKILL.md workflow step 1 uses it.
 - **v0.12.0** — pacing: finish each element ~1 s before its sentence ends (full picture
   holds ~1.3 s before the page flips; cut = next cue start − 0.05 s) — SKILL.md 一幕一句 rule
   updated; `checkpauses.py` gains `--cuts` / `--hold-max` so intentional end holds are tagged
