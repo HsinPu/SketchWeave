@@ -190,6 +190,10 @@ MIT © 2026 HsinPu, Hermes Agent. All code, assets and rendering logic are origi
 
 ## What changed
 
+- **v0.9.1** — `photo2lineart.py --paper-cut`: real-person photos become a **paper-cut collage
+  portrait** (k flat colour paper pieces stacked big→small, each with drop shadow, paper edge
+  and grain; `--k`, `--edge`, `--shadow`, `--palette` to snap colours to a paper palette).
+  Docs: SKILL.md 真實人物 step 4, `real-people-photos.md` §6, preset C note.
 - **v0.9.0** — new style **preset C: paper puppet** (layered scissor-cut paper, drop shadows,
   brad joints, paper grain) in `references/image-prompts.md`, with a generated sample
   (`references/style-samples/preset-c-paper-puppet.jpg`); verified it renders through the

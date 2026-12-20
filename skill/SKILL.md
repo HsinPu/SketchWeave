@@ -1,7 +1,7 @@
 ---
 name: sketch-whiteboard
 description: "把 SRT 或主題做成白板手繪動畫：自動分區、預覽台調整、可混旁白與字幕。"
-version: 0.9.0
+version: 0.9.1
 author: HsinPu, Hermes Agent
 license: MIT
 platforms: [windows, macos, linux]
@@ -72,6 +72,7 @@ metadata:
    ```
    輸出＝紙底＋墨線＋淡彩；`--box-out` 的 `box` 直接當元素 `region`（不用再 autoregion）。
 3. 一樣要**自己用視覺看一次**（像不像本人、背景乾不乾淨、五官有沒有被吃掉）；不像就調參數（`--block/--detail/--fill`）或換照片，再跑 `render.py`。
+4. 要**紙偶風（preset C）**：同一支腳本加 `--paper-cut`（k 片平塗色紙片層疊＋投影＋紙邊＋紙紋；`--k 4–6`、`--palette "#EFE0C4,#EBC9A6,#D9A47F,#8A5A3C,#3A3330"` 把顏色吸到紙張色票）→ 是「剪紙拼貼肖像」，沒有人形關節／兩腳釘（全身紙偶偶才要 brads，那要走 AI 生圖，不像本人）。
 
 ## 標註檔（`*.annotation.json`）
 

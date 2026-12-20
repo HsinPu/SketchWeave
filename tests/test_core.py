@@ -237,6 +237,13 @@ class TestRenderer(unittest.TestCase):
             self.assertTrue(np.allclose(out[2, 2], (215, 235, 245)))     # 紙底色 #F5EBD7（BGR）
             self.assertGreater(int((out.max(axis=2) < 90).sum()), 100)   # 有墨線
             self.assertGreater(box["box"]["width"], 10)
+            # --paper-cut：紙偶風（剪紙紙片層疊）照樣出圖、框不變
+            dst2 = Path(td) / "o2.png"
+            box2 = photo_to_lineart(str(src), str(dst2), size="9:16", long_edge=320,
+                                    k=4, paper_cut=True, edge=2, shadow=0.3)
+            out2 = cv2.imread(str(dst2))
+            self.assertEqual(out2.shape[:2], out.shape[:2])
+            self.assertEqual(box2["box"], box["box"])
 
     def test_checkpauses_detects_static_run(self):
         from checkpauses import scan

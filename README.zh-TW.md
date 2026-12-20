@@ -156,6 +156,7 @@ MIT © 2026 HsinPu, Hermes Agent。程式、素材與渲染邏輯皆為原創。
 
 ## 版本紀錄
 
+- **v0.9.1** — `photo2lineart.py --paper-cut`：真人照片可轉「剪紙拼貼肖像」（k 片平塗色紙片由大到小層疊，每片投影＋紙邊＋紙紋；`--k`／`--edge`／`--shadow`／`--palette` 吸色票）。SKILL.md 真實人物第 4 步、`real-people-photos.md` 第 6 節、preset C 註記同步。
 - **v0.9.0** — 新增風格 **preset C：紙偶（paper puppet）**（層疊剪紙、投影、兩腳釘關節、紙紋）到 `references/image-prompts.md`，附生成範例 `references/style-samples/preset-c-paper-puppet.jpg`；實測可進管線（紙片邊緣＋投影當墨線，再暈開上色）。
 - **v0.8.1** — `examples/musk-30s/demo.mp4` 改成**無聲**（移除音軌）：repo 裡的範例成片一律不帶旁白；SKILL.md 交付步驟也加註。
 - **v0.8.0** — accent 收尾改成**預設關**（`--accents` 才開；使用者偏好：不要藍色圈圈、也不要紅色底線）；SKILL.md 新增**橫式（16:9）**一節（landscape 提示詞、單一主體用 `EXTREME CLOSE-UP`、直式照片不要裁 16:9 要用 `photo2lineart --size 16:9`、720p 加 `--sub-scale 1.25`），生圖與真人 reference 也補橫式註記。

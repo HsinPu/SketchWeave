@@ -75,3 +75,18 @@ curl -s -A "SketchWeave/1.0 (your@email)" \
 - 側臉、戴帽子、逆光、臉太小 → 容易抓不到線，換一張照片比較快
 - 傳統 CV（不是生成模型）：風格固定（墨線＋平塗），不會變 Q 版或誇張卡通
 - 想更卡通 → 只能走 AI 生圖（但就不保證像）
+
+## 6. 紙偶風（preset C）：`--paper-cut`
+
+```bash
+python skill/scripts/photo2lineart.py photo.jpg scene-01.png --size 9:16 --long-edge 1280 \
+    --block 51 --detail 14 --fill 0.25 --outline 5 --k 5 --paper-cut \
+    --palette "#EFE0C4,#EBC9A6,#D9A47F,#8A5A3C,#3A3330,#E0705A,#4F9E97" \
+    --box-out scene-01.box.json
+```
+
+- 做法：k-means 把人物拆成 k 片平塗色紙片（大片先鋪底、小片疊上去），每片加投影（`--shadow 0.30`）＋紙邊（`--edge 3`）＋外框細線，最後疊墨線與紙紋。
+- `--palette`：每片顏色吸到最近色票（Lab 距離）→ 跟 preset C 同一組紙張色；不放就用照片膚色（自然一點）。
+- `--k 4–6`：越大越多層；太小會糊成 2–3 片。色票若只有 1 個紅色，膚色片很容易被吸成紅色 → 色票裡要放 2–3 個膚色／棕色。
+- `--fill` 在 `--paper-cut` 下不影響配色（仍是 k 片平塗）；`--block/--detail/--outline` 仍控制墨線。
+- 這是「剪紙拼貼肖像」（色紙層疊＋投影），**沒有人形關節／兩腳釘**；要全身紙偶偶（brads、可動關節）就走 preset C 生圖，但不會像本人。

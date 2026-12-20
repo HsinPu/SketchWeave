@@ -40,6 +40,77 @@ def _hex_to_bgr(h: str) -> tuple[int, int, int]:
     return (b, g, r)
 
 
+def _paper_cut_compose(canvas: np.ndarray, ox: int, oy: int, nw: int, nh: int,
+                       small: np.ndarray, fgs: np.ndarray, lines: np.ndarray,
+                       k: int = 4, edge: int = 3, shadow: float = 0.30,
+                       seed: int = 7, palette: list | None = None) -> np.ndarray:
+    """紙偶風：把人物拆成 k 片平塗色紙片（大→小層疊），每片加投影＋紙邊，最後疊墨線＋紙紋。"""
+    rng = np.random.default_rng(seed)
+    H, W = canvas.shape[:2]
+    a = cv2.GaussianBlur(fgs.astype(np.float32), (0, 0), 2.2)
+    wob = cv2.GaussianBlur(rng.normal(0, 0.07, (nh, nw)).astype(np.float32), (0, 0), 1.6)
+    mask = ((a + wob) > 0.5).astype(np.uint8)
+    mask = _largest_cc(mask).astype(np.uint8)
+
+    sm = cv2.medianBlur(cv2.resize(small, (max(2, nw // 2), max(2, nh // 2)), interpolation=cv2.INTER_AREA), 9)
+    sm = cv2.resize(sm, (nw, nh), interpolation=cv2.INTER_LINEAR)
+    px = sm[mask > 0].reshape(-1, 1, 3).astype(np.float32)
+    crit = (cv2.TERM_CRITERIA_EPS + cv2.TERM_CRITERIA_MAX_ITER, 20, 1.0)
+    _, lab, cen = cv2.kmeans(px, k, None, crit, 2, cv2.KMEANS_PP_CENTERS)
+    labels = np.full((nh, nw), -1, np.int32)
+    labels[mask > 0] = lab.flatten()
+
+    pieces = []
+    for c in range(k):
+        m = ((labels == c) & (mask > 0)).astype(np.uint8)
+        if m.sum() < 0.002 * mask.size:
+            continue
+        m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((9, 9), np.uint8))
+        m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((7, 7), np.uint8))
+        pieces.append((c, m))
+    pieces.sort(key=lambda t: -int(t[1].sum()))     # 大片先鋪底，小片疊上去
+
+    # 選用：把每片顏色吸到指定紙張色票（最近色，Lab 距離）
+    if palette:
+        pal = np.array([_hex_to_bgr(p) for p in palette], np.float32).reshape(-1, 1, 3)
+        pal_lab = cv2.cvtColor(pal.astype(np.uint8), cv2.COLOR_BGR2LAB).reshape(-1, 3).astype(np.float32)
+        cen_lab = cv2.cvtColor(cen.astype(np.uint8).reshape(-1, 1, 3), cv2.COLOR_BGR2LAB).reshape(-1, 3).astype(np.float32)
+        near = np.argmin(((cen_lab[:, None, :] - pal_lab[None, :, :]) ** 2).sum(-1), axis=1)
+        cen = pal.reshape(-1, 3)[near].copy()
+
+    full = np.zeros((H, W), np.float32)
+    for c, m in pieces:
+        piece = (m > 0).astype(np.float32)
+        full[:] = 0.0
+        full[oy:oy + nh, ox:ox + nw] = piece
+        sh = cv2.warpAffine(full, np.array([[1, 0, 6], [0, 1, 9]], np.float32), (W, H))
+        sh = cv2.GaussianBlur(sh, (0, 0), 7)
+        canvas = np.clip(canvas.astype(np.float32) * (1.0 - shadow * sh[..., None]), 0, 255).astype(np.uint8)
+        reg = canvas[oy:oy + nh, ox:ox + nw]
+        col = cen[c].astype(np.float32).reshape(1, 1, 3)
+        mm = m > 0
+        reg[mm] = col.astype(np.uint8)[0, 0]
+        er = cv2.erode(m, np.ones((2 * edge + 1, 2 * edge + 1), np.uint8)) > 0
+        rim = mm & ~er
+        reg[rim] = (col * 0.78).astype(np.uint8)[0, 0]
+        canvas[oy:oy + nh, ox:ox + nw] = reg
+
+    ink = np.array(INK_BGR, np.float32)
+    ln = canvas[oy:oy + nh, ox:ox + nw]
+    lm = lines > 0
+    ln[lm] = (ln[lm].astype(np.float32) * 0.35 + ink * 0.65).astype(np.uint8)
+    di = cv2.dilate(mask, np.ones((3, 3), np.uint8)) > 0
+    outer = di & ~(mask > 0)
+    r2 = canvas[oy:oy + nh, ox:ox + nw]
+    r2[outer] = (r2[outer].astype(np.float32) * 0.5 + ink * 0.5).astype(np.uint8)
+    canvas[oy:oy + nh, ox:ox + nw] = r2
+
+    grain = cv2.GaussianBlur(rng.normal(0, 2.4, (H, W)).astype(np.float32), (0, 0), 0.8)
+    fib = cv2.blur(rng.normal(0, 1.0, (H, W)).astype(np.float32), (31, 1))
+    canvas = np.clip(canvas.astype(np.float32) + (grain + fib)[..., None], 0, 255).astype(np.uint8)
+    return canvas
+
+
 def _largest_cc(mask: np.ndarray) -> np.ndarray:
     n, lab, stats, _ = cv2.connectedComponentsWithStats(mask.astype(np.uint8), 8)
     if n <= 1:
@@ -75,7 +146,9 @@ def _cutout(img: np.ndarray) -> np.ndarray:
 def photo_to_lineart(src: str, dst: str, size: str = "9:16", long_edge: int = 1280,
                      fill: float = 0.45, k: int = 4, block: int = 31, detail: int = 9,
                      outline: int = 4, paper: str = "#F5EBD7", band: float = 0.16,
-                     cutout: bool = True, crop: str | None = None) -> dict:
+                     cutout: bool = True, crop: str | None = None,
+                     paper_cut: bool = False, edge: int = 3, shadow: float = 0.30,
+                     palette: str | None = None) -> dict:
     img = imread_unicode(src)
     if img is None:
         raise SystemExit(f"[err] 讀不到照片：{src}")
@@ -141,6 +214,12 @@ def photo_to_lineart(src: str, dst: str, size: str = "9:16", long_edge: int = 12
     m = lines > 0
     ln[m] = INK_BGR
 
+    if paper_cut:
+        canvas[oy:oy + nh, ox:ox + nw] = np.array(_hex_to_bgr(paper), np.float32).astype(np.uint8)
+        canvas = _paper_cut_compose(canvas, ox, oy, nw, nh, small, fgs, lines,
+                                    k=max(3, k), edge=edge, shadow=shadow,
+                                    palette=palette.split(",") if palette else None)
+
     Path(dst).parent.mkdir(parents=True, exist_ok=True)
     if not imwrite_unicode(dst, canvas):
         raise SystemExit(f"[err] 寫不出手繪稿：{dst}")
@@ -168,13 +247,19 @@ def main(argv=None) -> int:
     p.add_argument("--band", type=float, default=0.16, help="底部留給字幕的比例（預設 0.16）")
     p.add_argument("--no-cutout", action="store_true", help="不去背（整張照片轉線稿）")
     p.add_argument("--crop", default=None, help="先裁切：x0,y0,x1,y1（原圖像素）")
+    p.add_argument("--paper-cut", action="store_true", help="紙偶風：剪紙抖邊＋紙邊＋投影＋紙紋")
+    p.add_argument("--edge", type=int, default=3, help="紙邊寬 px（--paper-cut，預設 3）")
+    p.add_argument("--shadow", type=float, default=0.30, help="投影強度 0–1（--paper-cut，預設 0.30）")
+    p.add_argument("--palette", default=None, help="紙張色票（逗號分隔 #RRGGBB；每片配色吸到最近色）")
     p.add_argument("--box-out", default=None, help="把建議的元素框寫成 JSON")
     args = p.parse_args(argv)
 
     box = photo_to_lineart(args.photo, args.output, size=args.size, long_edge=args.long_edge,
                            fill=args.fill, k=args.k, block=args.block, detail=args.detail,
                            outline=args.outline, paper=args.paper, band=args.band,
-                           cutout=not args.no_cutout, crop=args.crop)
+                           cutout=not args.no_cutout, crop=args.crop,
+                           paper_cut=args.paper_cut, edge=args.edge, shadow=args.shadow,
+                           palette=args.palette)
     if args.box_out:
         Path(args.box_out).write_text(json.dumps(box, ensure_ascii=False, indent=2),
                                       encoding="utf-8")
