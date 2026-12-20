@@ -216,6 +216,32 @@ class TestRenderer(unittest.TestCase):
             self.assertTrue(ok)
             self.assertEqual(frame.shape[:2], (160, 280))
 
+    def test_merge_transition_keeps_timing(self):
+        import shutil as _sh
+        import subprocess as _sp
+        from merge import merge
+        if not _sh.which("ffmpeg") or not _sh.which("ffprobe"):
+            self.skipTest("ffmpeg/ffprobe not available")
+        img = make_test_image()
+        ann = make_test_ann()
+        cfg = RenderConfig(out_w=280, out_h=160, fps=10, pen=False, hold_ms=200, camera="off")
+        with tempfile.TemporaryDirectory() as td:
+            td = Path(td)
+            clips = []
+            for i in range(2):
+                p = td / f"s{i}.mp4"
+                Renderer(img, ann, cfg).render(p)
+                clips.append(p)
+            out = td / "merged.mp4"
+            self.assertTrue(merge(clips, out, "slide", 200) and out.exists())
+
+            def _d(x):
+                return float(_sp.run(["ffprobe", "-v", "error", "-show_entries", "format=duration",
+                                      "-of", "default=nw=1:nk=1", str(x)],
+                                     capture_output=True, text=True).stdout.strip())
+            # 轉場（xfade）不吃掉總長：合併長度 ≈ 兩幕長度之和
+            self.assertAlmostEqual(_d(out), _d(clips[0]) + _d(clips[1]), delta=0.25)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

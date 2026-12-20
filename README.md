@@ -116,7 +116,7 @@ $PY skill/scripts/autoregion.py scene-01.png --out scene-01.annotation.json \
 $PY skill/scripts/render.py scene-01.png scene-01.annotation.json scene-01.mp4 \
     --size 9:16 --long-edge 1280 --fps 30 --srt subs.srt --audio voice.m4a
 
-# 5) merge scenes
+# 5) merge scenes (default: 400 ms page-slide transition; --transition none for a hard cut)
 $PY skill/scripts/merge.py --inputs s1.mp4 s2.mp4 --output final.mp4
 ```
 
@@ -179,6 +179,10 @@ MIT © 2026 HsinPu, Hermes Agent. All code, assets and rendering logic are origi
 
 ## What changed
 
+- **v0.3.3** — `merge.py`: scene transitions (`--transition slide|fade|wipe|smooth|circle|none`,
+  default `slide` = new page slides in from the right; `--transition-ms 400`). The
+  transition borrows time from the previous scene's tail + xfade overlap, so total
+  length and per-scene timings are unchanged (narration and subtitles stay in sync).
 - **v0.3.2** — refreshed the README flow diagram to the current pipeline (storyboard →
   brief → generate → vision check loop → auto regions → preview → render → merge).
 - **v0.3.1** — SKILL.md: new mandatory "illustration check" section — the agent must
