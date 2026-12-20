@@ -159,6 +159,9 @@ MIT © 2026 HsinPu, Hermes Agent. All code, assets and rendering logic are origi
 
 ## What changed
 
+- **v0.2.1** — redesigned procedural pencil (faceted body, rounded eraser, metal
+  ferrule, soft shadow; 4× supersampling) and slightly smaller default pen size
+  (`--pen-scale 0.85`).
 - **v0.2.0** — richer look: per-element camera push-in (`--camera focus`), pen tilt,
   and optional accent flourishes (`"accent": "underline" | "highlight" | "circle"`).
 - **v0.1.1** — docs: clarify narration is bring-your-own (the skill muxes an audio

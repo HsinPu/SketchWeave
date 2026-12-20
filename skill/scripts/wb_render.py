@@ -41,7 +41,7 @@ class RenderConfig:
     ink_ratio: float = 0.62
     fill_mode: str = "bloom"        # bloom | wipe
     pen: bool = True
-    pen_scale: float = 1.0
+    pen_scale: float = 0.85
     subs: bool = False
     sub_font: str | None = None
     sub_scale: float = 1.0

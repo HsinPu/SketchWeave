@@ -1,9 +1,10 @@
 """程序化鉛筆素材與筆尖疊圖（不依賴外部圖片、無任何品牌字樣）。
 
-build_pen(height_px)            -> (bgra uint8, (anchor_x, anchor_y))
-build_pen_set(height_px, angles)-> {angle_deg: (bgra, anchor)}（以筆尖為軸旋轉，供動態筆觸用）
+build_pen(height_px, angle=0)       -> (bgra uint8, (anchor_x, anchor_y))
+build_pen_set(height_px, angles)    -> {angle_deg: (bgra, anchor)}（以筆尖為軸旋轉）
 
-anchor 為筆尖在圖中的座標；疊圖時會把 anchor 對齊到目前筆尖位置。
+鉛筆以「沿筆身 / 垂直筆身」的局部座標繪製：筆桿、木頭、筆芯各分三個面
+（亮面 / 中間 / 暗面）做出六角筆的立體感，再加高光條、金屬箍與橡皮擦圓頭。
 """
 from __future__ import annotations
 
@@ -13,64 +14,88 @@ from PIL import Image, ImageDraw, ImageFilter
 
 def _draw_pen(height_px: int) -> tuple[Image.Image, tuple[float, float]]:
     """在超取樣畫布上畫一支斜放的鉛筆；回傳 (RGBA 圖, 筆尖座標)。"""
-    ss = 3
+    ss = 4
     H0 = max(120, int(height_px)) * ss
     W0 = int(H0 * 0.58)
     pad = int(H0 * 0.34)          # 旋轉用的留白
     W, H = W0 + 2 * pad, H0 + 2 * pad
 
     axis = np.array([0.500, -0.866], np.float32)      # 由筆尖往筆尾（右上）
-    perp = np.array([-axis[1], axis[0]], np.float32)  # 垂直於筆身
+    perp = np.array([-axis[1], axis[0]], np.float32)  # 垂直筆身（正 = 右下側 = 暗面）
     tip = np.array([pad + W0 * 0.14, pad + H0 * 0.97], np.float32)
 
-    def pt(along: float, across: float) -> tuple[float, float]:
+    def P(along: float, across: float) -> tuple[float, float]:
         v = tip + axis * (along * H0) + perp * (across * H0)
         return (float(v[0]), float(v[1]))
 
     im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
 
-    L_LEAD, L_WOOD, L_BODY, L_FER, L_END = 0.052, 0.150, 0.790, 0.845, 0.915
-    W_TIP, W_NECK, W_BODY, W_FER, W_END = 0.010, 0.040, 0.040, 0.043, 0.038
+    L_LEAD, L_WOOD, L_BODY, L_FER, L_END = 0.046, 0.150, 0.792, 0.845, 0.905
+    HW = 0.046            # 筆桿半寬（相對 H0）
+    HW_TIP = 0.010        # 筆芯根部半寬
 
-    # 橡皮擦（尾端，圓頭）
-    d.polygon([pt(L_BODY + (L_END - L_BODY) * 0.78, W_END),
-               pt(L_END, W_END * 0.55),
-               pt(L_END + 0.012, 0.0),
-               pt(L_END, -W_END * 0.55),
-               pt(L_BODY + (L_END - L_BODY) * 0.78, -W_END)], fill=(222, 138, 126, 255))
-    # 金屬箍
-    d.polygon([pt(L_BODY, W_BODY), pt(L_FER, W_FER), pt(L_FER, -W_FER), pt(L_BODY, -W_BODY)],
-              fill=(176, 181, 189, 255))
-    d.line([pt(L_BODY + 0.008, W_BODY * 0.92), pt(L_BODY + 0.008, -W_BODY * 0.92)],
-           fill=(140, 146, 155, 255), width=max(1, ss))
-    # 筆桿（石墨色）
-    d.polygon([pt(L_WOOD, W_BODY), pt(L_BODY, W_BODY * 0.97), pt(L_BODY, -W_BODY * 0.97),
-               pt(L_WOOD, -W_BODY)], fill=(58, 62, 70, 255))
-    # 筆桿高光條
-    d.polygon([pt(L_WOOD + 0.01, -W_BODY * 0.22), pt(L_BODY - 0.02, -W_BODY * 0.22),
-               pt(L_BODY - 0.02, -W_BODY * 0.50), pt(L_WOOD + 0.01, -W_BODY * 0.50)],
-              fill=(96, 102, 113, 255))
-    # 削尖的木頭
-    d.polygon([pt(L_LEAD, W_NECK), pt(L_WOOD, W_BODY), pt(L_WOOD, -W_BODY), pt(L_LEAD, -W_NECK)],
-              fill=(228, 197, 150, 255))
-    # 木頭陰影側
-    d.polygon([pt(L_LEAD, W_NECK), pt(L_WOOD, W_BODY), pt(L_WOOD, W_BODY * 0.45),
-               pt(L_LEAD + 0.02, W_NECK * 0.6)], fill=(205, 172, 124, 255))
-    # 筆芯
-    d.polygon([pt(0.0, 0.0), pt(L_LEAD, W_TIP * 1.9), pt(L_LEAD, -W_TIP * 1.9)],
-              fill=(38, 40, 46, 255))
+    BODY = ((112, 123, 137), (66, 77, 92), (40, 47, 58))
+    WOOD = ((244, 215, 172), (223, 189, 140), (187, 149, 100))
+    LEAD = ((92, 98, 108), (40, 43, 49), (25, 27, 32))
+    FER = ((216, 221, 228), (172, 179, 188), (120, 127, 137))
+    ERA = ((244, 172, 160), (224, 139, 126), (182, 102, 92))
+    GROOVE = (116, 123, 133)
 
-    # 陰影：整體剪影 → 位移 → 模糊
+    def facet(a0: float, a1: float, hw0: float, hw1: float, cols, fr=(0.34, 0.28)):
+        """a0→a1 這一段的筆身，切成亮／中／暗三個面。"""
+        c_l, c_m, c_d = cols
+        for lo, hi, col in ((-1.0, -fr[0], c_l), (-fr[0], fr[1], c_m), (fr[1], 1.0, c_d)):
+            d.polygon([P(a0, lo * hw0), P(a0, hi * hw0), P(a1, hi * hw1), P(a1, lo * hw1)],
+                      fill=col + (255,))
+
+    # ── 橡皮擦（圓頭）──
+    facet(L_FER, L_END, HW * 0.94, HW * 0.94, ERA)
+    cap = [P(L_END, -HW * 0.94)]
+    for t in np.linspace(-np.pi / 2, np.pi / 2, 28):
+        cap.append(P(L_END + HW * 0.80 * float(np.cos(t)), HW * 0.94 * float(np.sin(t))))
+    cap.append(P(L_END, HW * 0.94))
+    d.polygon(cap, fill=ERA[1] + (255,))
+    # 橡皮擦亮面（左上角一小塊）
+    d.polygon([P(L_FER + 0.004, -HW * 0.78), P(L_END, -HW * 0.78), P(L_END, -HW * 0.42),
+               P(L_FER + 0.004, -HW * 0.42)], fill=ERA[0] + (255,))
+
+    # ── 金屬箍 ──
+    facet(L_BODY, L_FER, HW, HW * 1.05, FER, fr=(0.36, 0.30))
+    for a in (L_BODY + 0.006, L_FER - 0.006):
+        d.line([P(a, -HW * 0.98), P(a, HW * 0.98)], fill=GROOVE + (255,),
+               width=max(1, int(H0 * 0.0022)))
+
+    # ── 筆桿（六角：亮／中／暗三面 + 高光條）──
+    facet(L_WOOD, L_BODY, HW, HW, BODY, fr=(0.34, 0.28))
+    d.polygon([P(L_WOOD + 0.012, -HW * 0.56), P(L_BODY - 0.012, -HW * 0.56),
+               P(L_BODY - 0.012, -HW * 0.44), P(L_WOOD + 0.012, -HW * 0.44)],
+              fill=(130, 141, 156, 255))
+    # 筆桿兩道細亮邊，讓邊緣不那麼死
+    d.line([P(L_WOOD + 0.006, -HW * 0.985), P(L_BODY - 0.006, -HW * 0.985)],
+           fill=(120, 131, 145, 255), width=max(1, int(H0 * 0.0018)))
+
+    # ── 削尖的木頭 ──
+    facet(L_LEAD, L_WOOD, HW_TIP, HW, WOOD, fr=(0.36, 0.26))
+    # 木頭與筆桿交界的一小道暗線
+    d.line([P(L_WOOD, -HW * 0.99), P(L_WOOD, HW * 0.99)], fill=WOOD[2] + (255,),
+           width=max(1, int(H0 * 0.0016)))
+
+    # ── 筆芯 ──
+    facet(0.0, L_LEAD, 0.0, HW_TIP, LEAD, fr=(0.36, 0.30))
+
+    # ── 陰影：整體剪影 → 位移 → 模糊 ──
     sil = Image.new("L", (W, H), 0)
     ds = ImageDraw.Draw(sil)
-    ds.polygon([pt(0.0, 0.0), pt(L_LEAD, W_NECK), pt(L_WOOD, W_BODY), pt(L_BODY, W_BODY),
-                pt(L_END, W_END), pt(L_END + 0.012, 0.0), pt(L_END, -W_END),
-                pt(L_BODY, -W_BODY), pt(L_WOOD, -W_BODY), pt(L_LEAD, -W_NECK)], fill=255)
-    sil = sil.filter(ImageFilter.GaussianBlur(max(2.0, H0 * 0.016)))
-    off = (int(W0 * 0.030), int(H0 * 0.022))
+    out = [P(0.0, 0.0), P(L_LEAD, HW_TIP), P(L_WOOD, HW), P(L_BODY, HW), P(L_END, HW * 0.94)]
+    for t in np.linspace(np.pi / 2, -np.pi / 2, 24):
+        out.append(P(L_END + HW * 0.80 * float(np.cos(t)), HW * 0.94 * float(np.sin(t))))
+    out += [P(L_BODY, -HW), P(L_WOOD, -HW), P(L_LEAD, -HW_TIP)]
+    ds.polygon(out, fill=255)
+    sil = sil.filter(ImageFilter.GaussianBlur(max(2.0, H0 * 0.014)))
+    off = (int(W0 * 0.024), int(H0 * 0.018))
     sil = sil.transform(sil.size, Image.AFFINE, (1, 0, -off[0], 0, 1, -off[1]), resample=Image.BILINEAR)
-    a = (np.asarray(sil).astype(np.float32) * 0.30).astype(np.uint8)
+    a = (np.asarray(sil).astype(np.float32) * 0.26).astype(np.uint8)
     shadow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     shadow.putalpha(Image.fromarray(a, mode="L"))
     shadow.alpha_composite(im)

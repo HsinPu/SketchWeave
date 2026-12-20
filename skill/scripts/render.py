@@ -43,7 +43,7 @@ def _parse_args(argv=None):
                    help="上色方式：bloom 由墨線暈開（預設）/ wipe 由上而下")
     p.add_argument("--paper", default="auto", help="紙底色：auto 取樣插圖背景 / #RRGGBB")
     p.add_argument("--no-pen", action="store_true", help="不畫鉛筆")
-    p.add_argument("--pen-scale", type=float, default=1.0)
+    p.add_argument("--pen-scale", type=float, default=0.85)
     p.add_argument("--camera", default="focus", choices=["focus", "off"],
                    help="鏡頭：focus 每個元素推近（預設）/ off 固定全景")
     p.add_argument("--camera-zoom", type=float, default=1.45, help="推近倍率上限")
