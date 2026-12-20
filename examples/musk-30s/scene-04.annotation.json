@@ -1,0 +1,27 @@
+{
+  "schema": "sketch-whiteboard/1",
+  "sceneId": "scene-04",
+  "canvas": {
+    "width": 720,
+    "height": 800
+  },
+  "sceneDurationMs": 6388,
+  "elements": [
+    {
+      "id": "satellite",
+      "label": "衛星與地球",
+      "sequence": 1,
+      "subtitle": "11 月，FCC 核准 SpaceX 部署 100 萬顆衛星，把 AI 資料中心搬上太空。",
+      "region": {
+        "x": 0,
+        "y": 0,
+        "width": 720,
+        "height": 800
+      },
+      "startMs": 180,
+      "durationMs": 6208,
+      "protect": [],
+      "accent": "underline"
+    }
+  ]
+}

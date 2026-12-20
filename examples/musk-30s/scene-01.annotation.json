@@ -1,0 +1,26 @@
+{
+  "schema": "sketch-whiteboard/1",
+  "sceneId": "scene-01",
+  "canvas": {
+    "width": 720,
+    "height": 1280
+  },
+  "sceneDurationMs": 6335,
+  "elements": [
+    {
+      "id": "musk",
+      "label": "馬斯克（照片轉手繪）",
+      "sequence": 1,
+      "subtitle": "馬斯克，1971 年生於南非，今年 55 歲，特斯拉和 SpaceX 的老闆。",
+      "region": {
+        "x": 122,
+        "y": 51,
+        "width": 476,
+        "height": 1024
+      },
+      "startMs": 280,
+      "durationMs": 5905,
+      "protect": []
+    }
+  ]
+}

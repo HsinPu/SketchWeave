@@ -64,8 +64,8 @@ SketchWeave/
 │     ├─ photo2lineart.py       ← CLI：授權照片 → 紙底＋墨線＋淡彩手繪稿
 │     ├─ checkpauses.py         ← CLI：掃成片有沒有停頓（畫面靜止段）
 │     └─ prepare_env.py         ← .venv 安裝
-├─ examples/                    ← 程式 demo（make_demo.py）＋現成可跑的範例包
-│  └─ news-ai-math/             ← 3 張 AI 插圖 + 標註 + SRT（30 秒直式）
+├─ examples/                    ← 現成可跑的範例包 + demo.mp4（30 秒直式）
+│  └─ musk-30s/                 ← 5 幕：照片手繪稿＋AI 插圖、標註、SRT、CREDITS
 ├─ tests/test_core.py
 ├─ AGENTS.md / adapters         ← 各家 agent 入口檔
 └─ LICENSE (MIT)
@@ -156,6 +156,7 @@ MIT © 2026 HsinPu, Hermes Agent。程式、素材與渲染邏輯皆為原創。
 
 ## 版本紀錄
 
+- **v0.7.0** — `examples/` 全部換新：`examples/musk-30s/`（5 幕、30 秒直式範例包：照片手繪稿＋AI 插圖、標註、SRT、script、CREDITS、`demo.mp4`），示範 photo2lineart、一句一幕、翻頁轉場與停頓檢查；舊的程式 demo 與 news 範例包移除。
 - **v0.6.0** — 新增 `skill/scripts/checkpauses.py`（逐幀差異掃成片，列出靜止 ≥250ms 的段落、結尾 hold 不算、`--strict` 給 CI）；SKILL.md 加兩條規則：**一句一幕**（不同句子的元素不要塞同一張圖）＋ 渲染後必跑停頓檢查。
 - **v0.5.2** — 新增 `--no-circles`（只拿掉 circle 收尾、保留底線／螢光筆）。
 - **v0.5.1** — `photo2lineart.py` 改用支援中文路徑的 `imread_unicode`／`imwrite_unicode`（Windows 中文資料夾原本會默默寫不出檔）。

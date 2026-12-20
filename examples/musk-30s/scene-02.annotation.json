@@ -1,0 +1,27 @@
+{
+  "schema": "sketch-whiteboard/1",
+  "sceneId": "scene-02",
+  "canvas": {
+    "width": 720,
+    "height": 1280
+  },
+  "sceneDurationMs": 4297,
+  "elements": [
+    {
+      "id": "rocket",
+      "label": "火箭升空",
+      "sequence": 1,
+      "subtitle": "2002 年創辦 SpaceX，目標送人上火星。",
+      "region": {
+        "x": 35,
+        "y": 52,
+        "width": 655,
+        "height": 1205
+      },
+      "startMs": 180,
+      "durationMs": 3667,
+      "protect": [],
+      "accent": "underline"
+    }
+  ]
+}

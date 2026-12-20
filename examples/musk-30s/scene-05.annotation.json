@@ -1,0 +1,27 @@
+{
+  "schema": "sketch-whiteboard/1",
+  "sceneId": "scene-05",
+  "canvas": {
+    "width": 720,
+    "height": 494
+  },
+  "sceneDurationMs": 6595,
+  "elements": [
+    {
+      "id": "crown",
+      "label": "錢袋與皇冠（首富）",
+      "sequence": 1,
+      "subtitle": "12 月合併談判破局，他身價約 8,650 億美元，仍是全球首富。",
+      "region": {
+        "x": 0,
+        "y": 8,
+        "width": 564,
+        "height": 480
+      },
+      "startMs": 180,
+      "durationMs": 5766,
+      "protect": [],
+      "accent": "underline"
+    }
+  ]
+}

@@ -82,8 +82,8 @@ SketchWeave/
 │     ├─ photo2lineart.py       ← CLI: licensed photo → paper + ink + colour sketch
 │     ├─ checkpauses.py         ← CLI: scan the final MP4 for dead air (static runs)
 │     └─ prepare_env.py         ← .venv bootstrap
-├─ examples/                    ← procedural demo (make_demo.py) + ready-to-run packs
-│  └─ news-ai-math/             ← 3 AI illustrations + annotations + SRT (30 s vertical)
+├─ examples/                    ← ready-to-run pack + demo.mp4 (30 s vertical)
+│  └─ musk-30s/                 ← 5 scenes: photo sketch + AI pages, annotations, SRT, CREDITS
 ├─ tests/test_core.py
 ├─ AGENTS.md / adapters         ← per-agent entry files
 └─ LICENSE (MIT)
@@ -188,6 +188,10 @@ MIT © 2026 HsinPu, Hermes Agent. All code, assets and rendering logic are origi
 
 ## What changed
 
+- **v0.7.0** — `examples/` replaced: new `examples/musk-30s/` — a 5-scene, 30 s vertical
+  pack (photo sketch + AI pages, annotations, SRT, script, CREDITS, `demo.mp4`) that
+  exercises photo2lineart, one-sentence-per-scene, page-flip transitions and the pause
+  check. The old procedural demo and the news pack are removed.
 - **v0.6.0** — new `skill/scripts/checkpauses.py` (frame-diff scan of the final MP4:
   lists static runs ≥ 250 ms, tail hold excluded, `--strict` for CI) and two SKILL.md
   rules: **one sentence = one scene** (don't stack two cues' elements in one image) and

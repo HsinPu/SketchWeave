@@ -1,0 +1,42 @@
+{
+  "schema": "sketch-whiteboard/1",
+  "sceneId": "scene-02",
+  "canvas": {
+    "width": 720,
+    "height": 1280
+  },
+  "sceneDurationMs": 6170,
+  "elements": [
+    {
+      "id": "robot",
+      "label": "AI 機器人（xAI）",
+      "sequence": 1,
+      "subtitle": "今年 2 月，SpaceX 併購 xAI，估值 1.25 兆美元，史上最大併購。",
+      "region": {
+        "x": 0,
+        "y": 0,
+        "width": 588,
+        "height": 599
+      },
+      "startMs": 180,
+      "durationMs": 2980,
+      "protect": [],
+      "accent": "underline"
+    },
+    {
+      "id": "value",
+      "label": "飆升的估值",
+      "sequence": 2,
+      "subtitle": "今年 2 月，SpaceX 併購 xAI，估值 1.25 兆美元，史上最大併購。",
+      "region": {
+        "x": 0,
+        "y": 578,
+        "width": 720,
+        "height": 702
+      },
+      "startMs": 3040,
+      "durationMs": 2980,
+      "protect": []
+    }
+  ]
+}

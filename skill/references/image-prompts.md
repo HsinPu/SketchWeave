@@ -103,4 +103,4 @@ at the bottom. Small decorative details: tiny stars, dashes, a soft ground line.
 ## 6. 用自己的圖也可以
 
 手繪掃描、Procreate、向量圖轉 PNG 都行，只要：淺色單一底、深色線、留白足、主體分開。
-`examples/demo.png` 是程式（PIL）畫的示範，完全不需要 AI 生圖。
+`examples/musk-30s/` 是完整的範例包（照片手繪稿 `scene-01` ＋ AI 插圖 `scene-02`–`05` ＋ 標註 ＋ SRT ＋ `demo.mp4`）。
