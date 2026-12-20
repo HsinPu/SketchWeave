@@ -1,0 +1,43 @@
+{
+  "schema": "sketch-whiteboard/1",
+  "sceneId": "scene-02",
+  "canvas": {
+    "width": 401,
+    "height": 922
+  },
+  "sceneDurationMs": 11733,
+  "elements": [
+    {
+      "id": "primes",
+      "label": "質數螺旋（黎曼猜想）",
+      "sequence": 1,
+      "subtitle": "最有名的是黎曼猜想：懸而未決 167 年的質數之謎。",
+      "region": {
+        "x": 62,
+        "y": 28,
+        "width": 173,
+        "height": 185
+      },
+      "startMs": 180,
+      "durationMs": 5823,
+      "protect": [],
+      "accent": "circle"
+    },
+    {
+      "id": "flow",
+      "label": "流體方程（Navier–Stokes）",
+      "sequence": 2,
+      "subtitle": "OpenAI 也宣稱解開千禧年難題：納維－史托克斯方程。",
+      "region": {
+        "x": 28,
+        "y": 654,
+        "width": 345,
+        "height": 240
+      },
+      "startMs": 5883,
+      "durationMs": 4850,
+      "protect": [],
+      "accent": "underline"
+    }
+  ]
+}

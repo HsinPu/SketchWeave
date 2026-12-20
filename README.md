@@ -49,6 +49,7 @@ subtitles/audio and bloom fill live in one skill.
 SketchWeave/
 ├─ skill/                       ← copy this folder into your agent's skills dir
 │  ├─ SKILL.md                  ← workflow the agent follows
+│  ├─ references/image-prompts.md ← illustration prompt template + checklist
 │  ├─ assets/preview.html       ← local preview console (no server)
 │  └─ scripts/
 │     ├─ wb_common.py           ← schema, scheduling, paper, sizes
@@ -61,7 +62,8 @@ SketchWeave/
 │     ├─ srtkit.py              ← CLI: SRT parse + scene planning
 │     ├─ merge.py               ← CLI: concat scenes
 │     └─ prepare_env.py         ← .venv bootstrap
-├─ examples/                    ← sample illustration + annotation + demo
+├─ examples/                    ← procedural demo (make_demo.py) + ready-to-run packs
+│  └─ news-ai-math/             ← 3 AI illustrations + annotations + SRT (30 s vertical)
 ├─ tests/test_core.py
 ├─ AGENTS.md / adapters         ← per-agent entry files
 └─ LICENSE (MIT)
@@ -159,6 +161,9 @@ MIT © 2026 HsinPu, Hermes Agent. All code, assets and rendering logic are origi
 
 ## What changed
 
+- **v0.2.3** — added a ready-to-run example pack (`examples/news-ai-math/`: 3 AI
+  illustrations, annotations, SRT) and illustration prompt templates with a checklist
+  (`skill/references/image-prompts.md`).
 - **v0.2.2** — elements without ink strokes (colour-only art) skip the ink phase
   and bloom in through the noise field instead of sitting blank.
 - **v0.2.1** — redesigned procedural pencil (faceted body, rounded eraser, metal

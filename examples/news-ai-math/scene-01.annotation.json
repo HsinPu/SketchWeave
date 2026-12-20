@@ -1,0 +1,43 @@
+{
+  "schema": "sketch-whiteboard/1",
+  "sceneId": "scene-01",
+  "canvas": {
+    "width": 279,
+    "height": 664
+  },
+  "sceneDurationMs": 11427,
+  "elements": [
+    {
+      "id": "board",
+      "label": "黑板（數學）",
+      "sequence": 1,
+      "subtitle": "今年《Science》的年度最大突破，不是太空也不是新藥——是數學。",
+      "region": {
+        "x": 57,
+        "y": 89,
+        "width": 158,
+        "height": 252
+      },
+      "startMs": 330,
+      "durationMs": 5828,
+      "protect": [],
+      "accent": "underline"
+    },
+    {
+      "id": "robot",
+      "label": "解題的 AI 機器人",
+      "sequence": 2,
+      "subtitle": "AI 一口氣解開了好幾個幾十年、甚至上百年的難題。",
+      "region": {
+        "x": 35,
+        "y": 381,
+        "width": 206,
+        "height": 254
+      },
+      "startMs": 6038,
+      "durationMs": 4389,
+      "protect": [],
+      "accent": "circle"
+    }
+  ]
+}

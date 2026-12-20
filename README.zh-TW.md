@@ -32,6 +32,7 @@ SRT ──▶ 分鏡 ──▶ 線稿 PNG ──▶ 自動分區 ──▶ 預�
 SketchWeave/
 ├─ skill/                       ← 把這個資料夾複製到 agent 的 skills 目錄
 │  ├─ SKILL.md                  ← agent 照著做的工作流
+│  ├─ references/image-prompts.md ← 生圖提示詞模板 + 檢查清單
 │  ├─ assets/preview.html       ← 本機預覽台（不用 server）
 │  └─ scripts/
 │     ├─ wb_common.py           ← schema、排程、紙張、尺寸
@@ -44,7 +45,8 @@ SketchWeave/
 │     ├─ srtkit.py              ← CLI：SRT 解析 + 分鏡
 │     ├─ merge.py               ← CLI：多幕合併
 │     └─ prepare_env.py         ← .venv 安裝
-├─ examples/                    ← 範例插圖 + 標註 + demo
+├─ examples/                    ← 程式 demo（make_demo.py）＋現成可跑的範例包
+│  └─ news-ai-math/             ← 3 張 AI 插圖 + 標註 + SRT（30 秒直式）
 ├─ tests/test_core.py
 ├─ AGENTS.md / adapters         ← 各家 agent 入口檔
 └─ LICENSE (MIT)
@@ -134,6 +136,7 @@ MIT © 2026 HsinPu, Hermes Agent。程式、素材與渲染邏輯皆為原創。
 
 ## 版本紀錄
 
+- **v0.2.3** — 加現成範例包（`examples/news-ai-math/`：3 張 AI 插圖＋標註＋SRT）與生圖提示詞模板（`skill/references/image-prompts.md`，含檢查清單）。
 - **v0.2.2** — 沒有墨線的元素（純色塊）跳過起筆段、改用噪聲場依序浮現，不再空等。
 - **v0.2.1** — 重畫鉛筆素材（六角筆身三面、圓頭橡皮擦、金屬箍、柔和陰影；4× 超取樣），預設筆的尺寸略縮（`--pen-scale 0.85`）。
 - **v0.2.0** — 效果更豐富：每元素鏡頭推近（`--camera focus`）、鉛筆隨方向傾斜、元素收尾點綴（`"accent": "underline" | "highlight" | "circle"`）。

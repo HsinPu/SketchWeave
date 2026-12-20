@@ -1,7 +1,7 @@
 ---
 name: sketch-whiteboard
 description: "把 SRT 或主題做成白板手繪動畫：自動分區、預覽台調整、可混旁白與字幕。"
-version: 0.2.2
+version: 0.2.3
 author: HsinPu, Hermes Agent
 license: MIT
 platforms: [windows, macos, linux]
@@ -29,6 +29,7 @@ metadata:
 5. **鏡頭與點綴（豐富感）**：預設 `--camera focus`——每個元素會有自己的鏡頭（緩動推近到它的框、作畫時再慢推 1.04×、全部畫完拉回全景）；元素可加 `"accent": "underline" | "highlight" | "circle"`，上色後補一筆手繪底線／螢光筆／圈圈。鉛筆會隨筆畫方向傾斜。
 
 ## 視覺規範（生線稿時寫進提示詞）
+<!-- 提示詞模板與生圖檢查清單：references/image-prompts.md -->
 
 - 暖米黃紙底（`#F5EBD7` 附近），深灰手繪墨線；紅、橙、藍只做少量點綴，其他高飽和色不用。
 - 極簡手繪、乾淨背景、大量留白、主體彼此分開（利於自動分區）。
