@@ -163,6 +163,9 @@ MIT © 2026 HsinPu, Hermes Agent. All code, assets and rendering logic are origi
 
 ## What changed
 
+- **v0.3.1** — SKILL.md: new mandatory "illustration check" section — the agent must
+  look at every generated image itself, and regenerate (2–3 tries) when it misses the
+  checklist.
 - **v0.3.0** — `--ink-only` (stop at line art) and `--line-pause MS` (hold on the line
   art before colouring); rewrote the illustration guide into a full agent playbook
   (brief → style presets → prompt → vision checklist → failure table) with preset

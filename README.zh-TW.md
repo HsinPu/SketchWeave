@@ -137,6 +137,7 @@ MIT © 2026 HsinPu, Hermes Agent。程式、素材與渲染邏輯皆為原創。
 
 ## 版本紀錄
 
+- **v0.3.1** — SKILL.md 新增「生圖檢查（強制）」：每張圖生完 agent 都要自己看一次、逐條核對，沒達預期就改提示詞重生（最多 2–3 次）。
 - **v0.3.0** — 新增 `--ink-only`（停在線稿）、`--line-pause MS`（線稿畫完後停頓再上色）；生圖引導改寫成 agent 完整 playbook（brief → 風格 preset → 模板 → vision 檢查 → 失敗對照表），附 preset 範例圖 `skill/references/style-samples/`。
 - **v0.2.3** — 加現成範例包（`examples/news-ai-math/`：3 張 AI 插圖＋標註＋SRT）與生圖提示詞模板（`skill/references/image-prompts.md`，含檢查清單）。
 - **v0.2.2** — 沒有墨線的元素（純色塊）跳過起筆段、改用噪聲場依序浮現，不再空等。
