@@ -153,6 +153,7 @@ MIT © 2026 HsinPu, Hermes Agent。程式、素材與渲染邏輯皆為原創。
 
 ## 版本紀錄
 
+- **v0.4.0** — `merge.py` 新增預設轉場 `flip`（翻頁，450ms）：舊頁以左緣為軸、透視擠壓＋明暗＋頁緣亮線＋投影，露出新的一頁（逐幀合成經 ffmpeg 編碼）；各幕時間軸不變。`slide/fade/wipe/smooth/circle/none` 仍可用。
 - **v0.3.3** — `merge.py` 加幕間轉場：`--transition slide|fade|wipe|smooth|circle|none`（預設 `slide`：新紙從右側滑入）、`--transition-ms 400`；轉場用「上一幕尾巴墊 T＋xfade 重疊」吃回，總長與各幕時間軸不變（旁白字幕不用重算）。
 - **v0.3.2** — 更新 README 流程圖到現在的管線（分鏡 → 圖 brief → 生圖 → vision 檢查回圈 → 自動分區 → 預覽台 → 渲染 → 合併）。
 - **v0.3.1** — SKILL.md 新增「生圖檢查（強制）」：每張圖生完 agent 都要自己看一次、逐條核對，沒達到預期就改提示詞重生（最多 2–3 次）。

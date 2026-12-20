@@ -1,7 +1,7 @@
 ---
 name: sketch-whiteboard
 description: "把 SRT 或主題做成白板手繪動畫：自動分區、預覽台調整、可混旁白與字幕。"
-version: 0.3.3
+version: 0.4.0
 author: HsinPu, Hermes Agent
 license: MIT
 platforms: [windows, macos, linux]
@@ -107,9 +107,9 @@ metadata:
 6. **多幕合併**（僅多幕）
    ```bash
    <ENV_PY> skill/scripts/merge.py --inputs s1.mp4 s2.mp4 --output final.mp4 \
-       [--transition slide|fade|wipe|smooth|circle|none] [--transition-ms 400]
+       [--transition flip|slide|fade|wipe|smooth|circle|none] [--transition-ms 450]
    ```
-   預設 `slide`（翻頁感：上一幕最後畫面停住，新一幕的紙面從右側滑入蓋掉它）。轉場時間用「上一幕尾巴墊 T + xfade 重疊吃回」，總長與各幕本地時間軸都不變（旁白／字幕不必重算）。要硬切用 `--transition none`。輸入含音軌時自動退回無損硬切。
+   預設 `flip`（翻頁：舊頁以左緣為軸翻走——透視擠壓＋明暗＋陰影——露出新的一頁；逐幀合成）。`slide` 是橫向滑入，`none` 是硬切。轉場時間用「上一幕尾巴墊 T + 重疊吃回」，總長與各幕本地時間軸都不變（旁白／字幕不必重算）。輸入含音軌時自動退回無損硬切。
 7. 交付：成片路徑、每幕秒數、使用的指令。
 
 ## 安裝與環境

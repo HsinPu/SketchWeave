@@ -116,7 +116,7 @@ $PY skill/scripts/autoregion.py scene-01.png --out scene-01.annotation.json \
 $PY skill/scripts/render.py scene-01.png scene-01.annotation.json scene-01.mp4 \
     --size 9:16 --long-edge 1280 --fps 30 --srt subs.srt --audio voice.m4a
 
-# 5) merge scenes (default: 400 ms page-slide transition; --transition none for a hard cut)
+# 5) merge scenes (default: 450 ms page-flip; --transition slide|fade|none also available)
 $PY skill/scripts/merge.py --inputs s1.mp4 s2.mp4 --output final.mp4
 ```
 
@@ -179,6 +179,11 @@ MIT © 2026 HsinPu, Hermes Agent. All code, assets and rendering logic are origi
 
 ## What changed
 
+- **v0.4.0** — `merge.py`: new default `--transition flip` (450 ms) — a real page turn:
+  the old page is perspective-squeezed about its left edge with shading, an edge
+  highlight and a cast shadow, revealing the next page. Frame-by-frame compositing
+  piped into ffmpeg; per-scene timing is unchanged. `slide/fade/wipe/smooth/circle/none`
+  still available.
 - **v0.3.3** — `merge.py`: scene transitions (`--transition slide|fade|wipe|smooth|circle|none`,
   default `slide` = new page slides in from the right; `--transition-ms 400`). The
   transition borrows time from the previous scene's tail + xfade overlap, so total

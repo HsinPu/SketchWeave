@@ -20,6 +20,7 @@ import tempfile
 from pathlib import Path
 
 _TRANSITIONS = {
+    "flip": "flip",
     "slide": "slideleft",
     "fade": "fade",
     "wipe": "wipeleft",
@@ -27,6 +28,91 @@ _TRANSITIONS = {
     "circle": "circleopen",
     "none": None,
 }
+
+
+def _flip_frame(old, new, p: float):
+    """單幀翻頁：舊頁以左緣為軸翻走（透視擠壓＋明暗＋陰影），露出新頁。"""
+    import math
+
+    import cv2
+    import numpy as np
+
+    h, w = new.shape[:2]
+    th = p * (math.pi / 2.0)
+    c, s = math.cos(th), math.sin(th)
+    xr = max(0.0, w * c)
+    dy = h * 0.08 * s
+    src = np.float32([[0, 0], [w, 0], [w, h], [0, h]])
+    dst = np.float32([[0, 0], [xr, -dy], [xr, h + dy], [0, h]])
+    M = cv2.getPerspectiveTransform(src, dst)
+    warped = cv2.warpPerspective(old, M, (w, h), flags=cv2.INTER_LINEAR,
+                                 borderMode=cv2.BORDER_CONSTANT, borderValue=(0, 0, 0))
+    mask = cv2.warpPerspective(np.full((h, w), 255, np.uint8), M, (w, h),
+                               flags=cv2.INTER_NEAREST)
+    out = new.copy()
+    if xr < w - 2:                      # 翻起頁面投在新頁上的柔和陰影
+        sw = int(w * 0.08) + 1
+        x0, x1 = int(xr), min(w, int(xr) + sw)
+        if x1 > x0:
+            grad = np.linspace(0.30 * s, 0.0, x1 - x0, dtype=np.float32)[None, :, None]
+            out[:, x0:x1] = (out[:, x0:x1].astype(np.float32) * (1 - grad)).astype(np.uint8)
+    shade = 1.0 - 0.20 * s              # 翻面時整體略暗
+    wp = (warped.astype(np.float32) * shade).astype(np.uint8)
+    m = mask > 127
+    out[m] = wp[m]
+    if xr > 2:                          # 頁緣亮線
+        cv2.line(out, (int(xr), int(-dy)), (int(xr), int(h + dy)), (250, 244, 232), 2, cv2.LINE_AA)
+    return out
+
+
+def _ffmpeg_flip(inputs: list[Path], output: Path, t: float) -> bool:
+    """翻頁轉場：自訂逐幀合成，用 ffmpeg 管線編碼。總長不變（各幕時間軸不動）。"""
+    ff = shutil.which("ffmpeg")
+    if not ff:
+        return False
+    try:
+        import cv2
+    except ImportError:
+        return False
+    caps = [cv2.VideoCapture(str(p)) for p in inputs]
+    proc = None
+    try:
+        if any(not c.isOpened() for c in caps):
+            return False
+        fps = caps[0].get(cv2.CAP_PROP_FPS) or 30.0
+        w = int(caps[0].get(cv2.CAP_PROP_FRAME_WIDTH))
+        h = int(caps[0].get(cv2.CAP_PROP_FRAME_HEIGHT))
+        n_t = max(2, int(round(t * fps)))
+        proc = subprocess.Popen(
+            [ff, "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "bgr24",
+             "-s", f"{w}x{h}", "-r", f"{fps:.3f}", "-i", "-", "-c:v", "libx264",
+             "-crf", "20", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(output)],
+            stdin=subprocess.PIPE)
+        old_last = None
+        for idx, cap in enumerate(caps):
+            if idx > 0 and old_last is not None:
+                head = []
+                for _ in range(n_t):
+                    ok, fr = cap.read()
+                    if not ok:
+                        break
+                    head.append(fr)
+                for k, fr in enumerate(head):          # 新幕前 n_t 幀 → 與舊頁翻頁合成
+                    proc.stdin.write(_flip_frame(old_last, fr, (k + 1.0) / len(head)).tobytes())
+            while True:
+                ok, fr = cap.read()
+                if not ok:
+                    break
+                proc.stdin.write(fr.tobytes())
+                old_last = fr
+        proc.stdin.close()
+        proc.wait()
+        return proc.returncode == 0
+    finally:
+        for c in caps:
+            c.release()
+        if proc is not None and proc.poll() is None:
+            proc.kill()
 
 
 def _ffprobe(path: Path, *args: str) -> str:
@@ -140,13 +226,17 @@ def _pyav_concat(inputs: list[Path], output: Path) -> bool:
     return True
 
 
-def merge(inputs: list[Path], output: Path, transition: str = "slide",
-          transition_ms: int = 400) -> bool:
+def merge(inputs: list[Path], output: Path, transition: str = "flip",
+          transition_ms: int = 450) -> bool:
     output.parent.mkdir(parents=True, exist_ok=True)
-    tr = _TRANSITIONS.get(transition, _TRANSITIONS["slide"])
-    if (tr and len(inputs) > 1 and not any(_has_audio(p) for p in inputs)
-            and _ffmpeg_xfade(inputs, output, tr, max(0.05, transition_ms / 1000.0))):
-        return True
+    tr = _TRANSITIONS.get(transition, _TRANSITIONS["flip"])
+    if tr and len(inputs) > 1 and not any(_has_audio(p) for p in inputs):
+        t = max(0.05, transition_ms / 1000.0)
+        if tr == "flip":
+            if _ffmpeg_flip(inputs, output, t):
+                return True
+        elif _ffmpeg_xfade(inputs, output, tr, t):
+            return True
     if _ffmpeg_concat(inputs, output):
         return True
     return _pyav_concat(inputs, output)
@@ -156,9 +246,9 @@ def main(argv=None) -> int:
     p = argparse.ArgumentParser(description="SketchWeave 多幕合併")
     p.add_argument("--inputs", nargs="+", required=True)
     p.add_argument("--output", required=True)
-    p.add_argument("--transition", choices=list(_TRANSITIONS), default="slide",
-                   help="幕間轉場：slide（翻頁，預設）/ fade / wipe / smooth / circle / none")
-    p.add_argument("--transition-ms", type=int, default=400)
+    p.add_argument("--transition", choices=list(_TRANSITIONS), default="flip",
+                   help="幕間轉場：flip（翻頁，預設）/ slide / fade / wipe / smooth / circle / none")
+    p.add_argument("--transition-ms", type=int, default=450)
     args = p.parse_args(argv)
     ins = [Path(x) for x in args.inputs]
     for x in ins:
