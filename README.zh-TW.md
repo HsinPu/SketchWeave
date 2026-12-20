@@ -156,6 +156,7 @@ MIT © 2026 HsinPu, Hermes Agent。程式、素材與渲染邏輯皆為原創。
 
 ## 版本紀錄
 
+- **v0.8.1** — `examples/musk-30s/demo.mp4` 改成**無聲**（移除音軌）：repo 裡的範例成片一律不帶旁白；SKILL.md 交付步驟也加註。
 - **v0.8.0** — accent 收尾改成**預設關**（`--accents` 才開；使用者偏好：不要藍色圈圈、也不要紅色底線）；SKILL.md 新增**橫式（16:9）**一節（landscape 提示詞、單一主體用 `EXTREME CLOSE-UP`、直式照片不要裁 16:9 要用 `photo2lineart --size 16:9`、720p 加 `--sub-scale 1.25`），生圖與真人 reference 也補橫式註記。
 - **v0.7.0** — `examples/` 全部換新：`examples/musk-30s/`（5 幕、30 秒直式範例包：照片手繪稿＋AI 插圖、標註、SRT、script、CREDITS、`demo.mp4`），示範 photo2lineart、一句一幕、翻頁轉場與停頓檢查；舊的程式 demo 與 news 範例包移除。
 - **v0.6.0** — 新增 `skill/scripts/checkpauses.py`（逐幀差異掃成片，列出靜止 ≥250ms 的段落、結尾 hold 不算、`--strict` 給 CI）；SKILL.md 加兩條規則：**一句一幕**（不同句子的元素不要塞同一張圖）＋ 渲染後必跑停頓檢查。

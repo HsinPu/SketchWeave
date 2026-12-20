@@ -1,7 +1,7 @@
 ---
 name: sketch-whiteboard
 description: "把 SRT 或主題做成白板手繪動畫：自動分區、預覽台調整、可混旁白與字幕。"
-version: 0.8.0
+version: 0.8.1
 author: HsinPu, Hermes Agent
 license: MIT
 platforms: [windows, macos, linux]
@@ -134,6 +134,7 @@ metadata:
    ```
    預設 `flip`（翻頁：舊頁以左緣為軸翻走——透視擠壓＋明暗＋陰影——露出新的一頁；逐幀合成）。`slide` 是橫向滑入，`none` 是硬切。轉場時間用「上一幕尾巴墊 T + 重疊吃回」，總長與各幕本地時間軸都不變（旁白／字幕不必重算）。輸入含音軌時自動退回無損硬切。
 7. 交付：成片路徑、每幕秒數、使用的指令。
+   - 放進 repo／對外分享的範例成片**不帶音軌**（旁白是私有克隆聲，不外流）：`ffmpeg -i in.mp4 -c:v copy -an out.mp4`。
 
 ## 安裝與環境
 

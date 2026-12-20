@@ -14,5 +14,5 @@
   `skill/references/image-prompts.md` (no third-party images). `scene-04`/`scene-05` are
   crops of one illustration.
 
-- **`demo.mp4`** — render of the files in this folder; no narration audio (the voice used
-  in the published version was a private clone and is not redistributed here).
+- **`demo.mp4`** — video-only render of the files in this folder (no audio stream); the
+  narration voice used in the published cut was a private clone and is not redistributed here.

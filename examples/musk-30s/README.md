@@ -3,7 +3,8 @@
 The pack behind `demo.mp4`: five 9:16 scenes, five cues, **one sentence = one scene**, with
 450 ms page-flip transitions and no dead air. Scene 1 is a real-person sketch made from a
 licensed photo with `photo2lineart.py`; scenes 2–5 are AI illustrations (preset A, COMPACT
-fill-frame prompt). No narration track is included (the voice was a private clone).
+fill-frame prompt). **`demo.mp4` is silent — video only, no audio stream** (the narration
+voice used in the published cut was a private clone and is not shipped here).
 
 | scene | image | elements | cue |
 |---|---|---|---|

@@ -190,6 +190,8 @@ MIT © 2026 HsinPu, Hermes Agent. All code, assets and rendering logic are origi
 
 ## What changed
 
+- **v0.8.1** — `examples/musk-30s/demo.mp4` is now video-only (audio stream stripped): example
+  renders in the repo carry no narration; SKILL.md delivery step notes it.
 - **v0.8.0** — accents are now **off by default** (`--accents` to enable); SKILL.md adds a
   **16:9 section** (landscape prompts, `EXTREME CLOSE-UP` for single subjects, don't crop
   portrait photos to 16:9 — use `photo2lineart --size 16:9`, `--sub-scale 1.25` at 720p)
