@@ -49,8 +49,9 @@ scene-01.png ──▶ autoregion.py ──▶ annotation.json  (+ check image)
 - **Camera focus** — each element gets its own push-in: the camera eases to the
   element's box (`--camera-zoom 1.45` max), drifts slightly while drawing, and
   pulls back to the full frame for the final hold (`--camera off` to disable).
-- **Accents** — add `"accent": "underline" | "highlight" | "circle"` to an element
-  and a hand-drawn flourish is added after its colour (`--no-accents` to disable).
+- **Accents (opt-in)** — elements may carry `"accent": "underline" | "highlight" | "circle"`
+  and get a hand-drawn flourish after their colour, but **accents are off by default**:
+  enable with `--accents` (`--no-circles` drops circles only).
 - **Own renderer** — skeletonisation, stroke tracing, stroke ordering (greedy
   nearest-endpoint with reversal), mask invariants, H.264/PyAV, ffmpeg mux.
 - **Tests** — `python -m unittest discover -s tests` (19 tests: SRT, schema,
@@ -164,7 +165,8 @@ $PY skill/scripts/merge.py --inputs s1.mp4 s2.mp4 --output final.mp4
 | `--no-pen` / `--pen-scale` | – | pencil overlay |
 | `--camera` | `focus` | `focus` (per-element push-in) or `off` |
 | `--camera-zoom` / `--camera-ease` / `--camera-drift` | `1.45` / `450` / `1.04` | zoom cap, easing ms, slow drift |
-| `--no-accents` | – | skip underline/highlight/circle flourishes |
+| `--accents` | – | enable underline/highlight/circle flourishes (off by default) |
+| `--no-accents` | – | legacy flag; accents are already off by default |
 | `--no-circles` | – | drop only the circle flourish (keep underline / highlight) |
 | `--ink-only` | – | line art only, no colour (ends on the line drawing) |
 | `--margin` | `0.03` | outer margin fraction (was 0.045) |
@@ -188,6 +190,10 @@ MIT © 2026 HsinPu, Hermes Agent. All code, assets and rendering logic are origi
 
 ## What changed
 
+- **v0.8.0** — accents are now **off by default** (`--accents` to enable); SKILL.md adds a
+  **16:9 section** (landscape prompts, `EXTREME CLOSE-UP` for single subjects, don't crop
+  portrait photos to 16:9 — use `photo2lineart --size 16:9`, `--sub-scale 1.25` at 720p)
+  and the image-prompt / real-people references got landscape notes.
 - **v0.7.0** — `examples/` replaced: new `examples/musk-30s/` — a 5-scene, 30 s vertical
   pack (photo sketch + AI pages, annotations, SRT, script, CREDITS, `demo.mp4`) that
   exercises photo2lineart, one-sentence-per-scene, page-flip transitions and the pause

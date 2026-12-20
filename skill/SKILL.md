@@ -1,7 +1,7 @@
 ---
 name: sketch-whiteboard
 description: "把 SRT 或主題做成白板手繪動畫：自動分區、預覽台調整、可混旁白與字幕。"
-version: 0.7.0
+version: 0.8.0
 author: HsinPu, Hermes Agent
 license: MIT
 platforms: [windows, macos, linux]
@@ -26,7 +26,7 @@ metadata:
 2. **允許遮罩**：元素的可畫範圍 = 自己的 `region` − 後續元素的 `region` − 自己的 `protect`。未開始的元素在成片裡完全不露線。
 3. **每元素兩段**：`ink`（沿骨架筆畫連續落墨，佔 `--ink-ratio`，預設 0.62）→ `color`（`bloom`：距離場讓顏色由墨線往外暈開；`wipe`：由上而下）。全部畫完後停留 `--hold-ms`（預設 650）。
 4. **字卡與遮罩無關**：`direction` / `handPath` 這類座標在 SketchWeave 不需要，筆跡由骨架自動決定。
-5. **鏡頭與點綴（豐富感）**：預設 `--camera focus`——每個元素會有自己的鏡頭（緩動推近到它的框、作畫時再慢推 1.04×、全部畫完拉回全景）；元素可加 `"accent": "underline" | "highlight" | "circle"`，上色後補一筆手繪底線／螢光筆／圈圈。鉛筆會隨筆畫方向傾斜。
+5. **鏡頭與點綴（豐富感）**：預設 `--camera focus`——每個元素會有自己的鏡頭（緩動推近到它的框、作畫時再慢推 1.04×、全部畫完拉回全景）。**收尾點綴（`accent`）預設關**——使用者偏好不要藍色圈圈、也不要紅色底線；要開得在 render 加 `--accents`，元素才會有 `"accent": "underline" | "highlight" | "circle"` 的手繪收尾。鉛筆會隨筆畫方向傾斜。
 
 ## 視覺規範（生線稿時寫進提示詞）
 <!-- 提示詞模板與生圖檢查清單：references/image-prompts.md -->
@@ -51,6 +51,14 @@ metadata:
 - 同一個元素最多重生 2–3 次；3 次還不行 → 換風格 preset（A↔B）或換題材，並跟使用者說明。
 - 通過才進入下一步（自動分區／展示給使用者確認）。
 - 若 `autoregion.py` 只切出 1 個框、或墨線太少 → 先懷疑是圖（主體黏在一起／線太淡），回去重生，不要硬改區框。
+
+## 橫式（16:9）
+
+- 尺寸：`--size 16:9 --long-edge 1280`（720p）或 `1920`（1080p）。720p 字幕偏小 → 加 `--sub-scale 1.25`。
+- 生圖：用 `aspect_ratio=landscape`，提示詞的 `vertical` 改 `horizontal`、`COMPACT WIDE composition that fills the whole frame edge to edge`；兩個元素就寫 **LEFT cluster / RIGHT cluster**（橫式左右分欄比上下堆疊好）。
+- **單一主體在橫式常被畫得很小**（四周一堆紙）→ 提示詞加 `EXTREME CLOSE-UP: ... fills almost the entire frame, cropped at the edges`（實測火箭、衛星才填得滿）。
+- **直式照片不要硬裁成 16:9 橫幅**（`--crop` 成 16:9 只會剩眼到下巴，整顆頭不見）→ 直接 `photo2lineart.py 照片 輸出.png --size 16:9 --band 0.14`（整張照片去背、保留整顆頭）。代價：頭是直向的，左右會留白（頭高可頂滿 ~82%）；要填滿就把頭跟另一個元素放同一頁（左頭、右火箭，兩句放同一幕），或縮小 `--band`。
+- 橫式字幕帶比直式矮：元素的 `region` 下緣或 accent 若貼到字幕，把框下緣往上收一點。
 
 ## 真實人物：照片 → 手繪稿（`photo2lineart.py`）
 
@@ -79,8 +87,7 @@ metadata:
       "subtitle": "猴子山上，小猴子坐在山頂，手裡拿著香蕉。",
       "region": {"x": 0, "y": 107, "width": 727, "height": 605},
       "startMs": 0, "durationMs": 3000,
-      "protect": [],
-      "accent": "underline"
+      "protect": []
     }
   ]
 }
@@ -90,7 +97,7 @@ metadata:
 - `sequence` 從 1 起連續，代表**敘事順序**（場景鋪墊 → 主角/物件 → 動作 → 結果），不是左右順序。
 - `subtitle` 填該元素對應的字幕原文（來自 SRT）。`render.py --srt` 會用它把元素時序對齊到該句字幕（−120ms 起畫）。
 - 重疊時：**後畫的在 `sequence` 後面，它的 `region` 會自動從前面元素的遮罩扣掉**；若前一個元素框太大、會擋到後面的主體，把後面主體的位置填進前一個元素的 `protect`。
-- `accent`（選填）：`underline`（底線）／`highlight`（螢光筆）／`circle`（手繪圈）——上色完後自動補一筆；可用 `accentColor` 指定色碼。想讓畫面更活就挑重點元素加，不要每個都加。
+- `accent`（選填）：`underline`（底線）／`highlight`（螢光筆）／`circle`（手繪圈）——**預設不畫**（`--accents` 才開；使用者偏好：不要藍色圈圈、也不要紅色底線）。真要用就只挑 1–2 個重點元素，並用 `accentColor` 指定色碼。
 
 ## 工作流程（每一步做完停下等確認）
 
@@ -115,7 +122,7 @@ metadata:
    <ENV_PY> skill/scripts/render.py 圖片.png 同名.annotation.json 成片.mp4 \
        --size 9:16 --long-edge 1280 --fps 30 \
        [--srt 字幕.srt] [--audio 旁白.m4a] [--fill bloom|wipe] [--camera focus|off] \
-       [--no-pen] [--no-accents] [--no-circles] [--paper auto] [--ink-only] [--line-pause 0]
+       [--no-pen] [--accents] [--paper auto] [--ink-only] [--line-pause 0]
    ```
    `--ink-only`：只畫線稿、不上色（成片停在線稿）。`--line-pause N`：每個元素線稿畫完後、上色前停 N ms（猜謎／教學節奏）。
    抽查 3 幀：開場（乾淨紙底）、任一中段（未輪到的元素不露線）、結尾（完整圖）與音字同步。**停，等確認。**
@@ -170,8 +177,8 @@ python skill/scripts/prepare_env.py          # 建 .venv 並安裝 opencv-python
 - 每個元素結束時，該區 `region` 內的畫面應完整出現；全部結束後至少停留 0.5 秒完整圖。
 - 字幕位置：直式預設底部留 20% 字幕帶；字級預設 `高/34`，句太長會自動縮字（最多 2 行）。
 - 有 `--audio` 時：影片長度 ≥ 音檔長度（`render.py` 會自動把總長拉到音檔長度）。
-- 鏡頭（`--camera focus`）：元素開始前鏡頭要對到該元素（緩動 450ms）；全部畫完要拉回全景並停留 ≥ 0.5 秒；`accent` 在拉回後仍要留在畫面上。
-- 不要對每個元素都加 accent；同一個畫面 1–2 個重點就好。
+- 鏡頭（`--camera focus`）：元素開始前鏡頭要對到該元素（緩動 450ms）；全部畫完要拉回全景並停留 ≥ 0.5 秒；有開 `--accents` 時，`accent` 在拉回後仍要留在畫面上。
+- 預設不畫 accent（`--accents` 才開）；真要用時不要對每個元素都加，同一個畫面 1–2 個重點就好。
 
 ## 常見問題
 

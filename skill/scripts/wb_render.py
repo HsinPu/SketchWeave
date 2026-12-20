@@ -61,7 +61,7 @@ class RenderConfig:
     camera_zoom_max: float = 1.45
     camera_ease_ms: int = 450        # 鏡頭移動的緩動時間
     camera_drift: float = 1.04       # 作畫期間的緩慢推近
-    accents: bool = True             # 元素附帶的 highlight / underline / circle 收尾
+    accents: bool = False            # 元素附帶的 highlight / underline / circle 收尾（預設關，--accents 開）
     ink_only: bool = False           # 只畫線稿、不上色（成片停在線稿）
     line_pause_ms: int = 0           # 每個元素「線稿畫完 → 上色前」停頓（猜謎／教學節奏）
 

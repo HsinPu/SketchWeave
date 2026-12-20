@@ -100,6 +100,13 @@ at the bottom. Small decorative details: tiny stars, dashes, a soft ground line.
 
 重生最多 2–3 次；每次只改 1–2 個詞，才知道是哪句生效。挑最好的那張，不要一直重抽。
 
+## 7. 橫式（16:9）
+
+- 用 `aspect_ratio=landscape`；提示詞把 `vertical` 改 `horizontal`、`COMPACT WIDE composition that fills the whole frame edge to edge`。
+- 兩個元素寫 **LEFT cluster / RIGHT cluster**（左右分欄）。
+- **單一主體常被畫得很小** → 加 `EXTREME CLOSE-UP: ... fills almost the entire frame, cropped at the edges`（「火箭從底到頂填滿、煙霧裁在底邊」這類描述）。
+- 橫式的空白容忍度低：主體最好佔到畫面寬度 70% 以上，否則在 1280×720 裡會變得很小。
+
 ## 6. 用自己的圖也可以
 
 手繪掃描、Procreate、向量圖轉 PNG 都行，只要：淺色單一底、深色線、留白足、主體分開。

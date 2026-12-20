@@ -36,7 +36,7 @@ scene-01.png ──▶ autoregion.py ──▶ annotation.json（＋編號檢查
 - **暈染上色**：顏色以帶噪聲的距離場從墨線往外擴散（`--fill bloom`），或由上而下擦過（`--fill wipe`）。
 - **程式化鉛筆**：筆尖素材由程式生成（沒有真人手照片、沒有品牌字樣、不夾帶圖片檔），並會隨筆畫方向傾斜。
 - **鏡頭推近**：每個元素有自己的鏡頭——緩動推到元素的框（`--camera-zoom` 上限 1.45）、作畫時慢慢再推近、結尾拉回全景（`--camera off` 可關）。
-- **收尾點綴**：元素加 `"accent": "underline" | "highlight" | "circle"`，上色後補一筆手繪底線／螢光筆／圈圈（`--no-accents` 可關）。
+- **收尾點綴（選用）**：元素加 `"accent": "underline" | "highlight" | "circle"`，上色後補一筆手繪底線／螢光筆／圈圈——**預設關**，要開用 `--accents`（`--no-circles` 只拿掉圈圈）。
 - **自己的渲染器**：骨架化、筆畫追蹤、筆畫排序（最近端點貪婪＋可反轉）、遮罩不變量、H.264/PyAV、ffmpeg 混音。
 - **有測試**：`python -m unittest discover -s tests`（19 個測試：SRT、schema、遮罩不變量、鏡頭、點綴、線稿模式、渲染冒煙、自動分區、照片轉線稿、停頓掃描、合併轉場）。
 
@@ -139,7 +139,7 @@ $PY skill/scripts/merge.py --inputs s1.mp4 s2.mp4 --output final.mp4
 - `--fill bloom|wipe`（預設 bloom：由墨線暈開；wipe：由上而下）
 - `--paper auto`（預設取樣插圖四角背景色）或 `#RRGGBB`
 - `--no-pen`、`--pen-scale 1.0`
-- `--camera focus|off`（預設 focus）、`--camera-zoom 1.45`、`--camera-ease 450`、`--camera-drift 1.04`、`--no-accents`
+- `--camera focus|off`（預設 focus）、`--camera-zoom 1.45`、`--camera-ease 450`、`--camera-drift 1.04`、`--accents`（開收尾點綴；預設關）
 - `--ink-only`（只畫線稿、不上色）、`--line-pause 0`（每個元素線稿畫完後、上色前停頓 ms）
 - `--srt`、`--no-subs`、`--sub-pos bottom|top`、`--sub-scale 1.0`、`--sub-font`
 - `--audio`（總長自動對齊音檔）、`--crf 20`
@@ -156,6 +156,7 @@ MIT © 2026 HsinPu, Hermes Agent。程式、素材與渲染邏輯皆為原創。
 
 ## 版本紀錄
 
+- **v0.8.0** — accent 收尾改成**預設關**（`--accents` 才開；使用者偏好：不要藍色圈圈、也不要紅色底線）；SKILL.md 新增**橫式（16:9）**一節（landscape 提示詞、單一主體用 `EXTREME CLOSE-UP`、直式照片不要裁 16:9 要用 `photo2lineart --size 16:9`、720p 加 `--sub-scale 1.25`），生圖與真人 reference 也補橫式註記。
 - **v0.7.0** — `examples/` 全部換新：`examples/musk-30s/`（5 幕、30 秒直式範例包：照片手繪稿＋AI 插圖、標註、SRT、script、CREDITS、`demo.mp4`），示範 photo2lineart、一句一幕、翻頁轉場與停頓檢查；舊的程式 demo 與 news 範例包移除。
 - **v0.6.0** — 新增 `skill/scripts/checkpauses.py`（逐幀差異掃成片，列出靜止 ≥250ms 的段落、結尾 hold 不算、`--strict` 給 CI）；SKILL.md 加兩條規則：**一句一幕**（不同句子的元素不要塞同一張圖）＋ 渲染後必跑停頓檢查。
 - **v0.5.2** — 新增 `--no-circles`（只拿掉 circle 收尾、保留底線／螢光筆）。

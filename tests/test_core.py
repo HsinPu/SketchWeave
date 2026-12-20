@@ -171,7 +171,7 @@ class TestRenderer(unittest.TestCase):
         ann = make_test_ann()
         ann["elements"][0]["accent"] = "underline"
         ann["elements"][1]["accent"] = "highlight"
-        cfg = RenderConfig(out_w=280, out_h=160, fps=10, pen=False, hold_ms=200)
+        cfg = RenderConfig(out_w=280, out_h=160, fps=10, pen=False, hold_ms=200, accents=True)
         r = Renderer(img, ann, cfg)
         with tempfile.TemporaryDirectory() as td:
             raw = Path(td) / "raw.mp4"
@@ -179,6 +179,9 @@ class TestRenderer(unittest.TestCase):
             self.assertTrue(raw.exists())
             self.assertGreaterEqual(stats["frames_rendered"], 12)
             self.assertEqual(len(r._accents), 2)
+        # 預設（accents=False）不畫點綴
+        r2 = Renderer(img, ann, RenderConfig(out_w=280, out_h=160, fps=10, pen=False, hold_ms=200))
+        self.assertEqual(len(r2._accents), 0)
 
     def test_render_ink_only_and_line_pause(self):
         img = make_test_image()

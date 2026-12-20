@@ -49,7 +49,8 @@ def _parse_args(argv=None):
     p.add_argument("--camera-zoom", type=float, default=1.45, help="推近倍率上限")
     p.add_argument("--camera-ease", type=int, default=450, help="鏡頭移動緩動毫秒")
     p.add_argument("--camera-drift", type=float, default=1.04, help="作畫期間的慢推近倍率")
-    p.add_argument("--no-accents", action="store_true", help="不做 highlight/underline/circle 收尾")
+    p.add_argument("--accents", action="store_true", help="開啟收尾點綴（underline/highlight/circle；預設關）")
+    p.add_argument("--no-accents", action="store_true", help="（舊旗標）不畫收尾點綴；現在預設就不畫")
     p.add_argument("--no-circles", action="store_true", help="只拿掉 circle 類收尾（保留底線／螢光筆）")
     p.add_argument("--ink-only", action="store_true", help="只畫線稿、不上色（成片停在線稿）")
     p.add_argument("--line-pause", type=int, default=0,
@@ -119,7 +120,7 @@ def main(argv=None) -> int:
         crf=args.crf, total_ms=total_ms, sync_srt=not args.no_sync,
         camera=args.camera, camera_zoom_max=args.camera_zoom,
         camera_ease_ms=args.camera_ease, camera_drift=args.camera_drift,
-        accents=not args.no_accents,
+        accents=(args.accents and not args.no_accents),
         ink_only=args.ink_only, line_pause_ms=args.line_pause,
         trim=not args.no_trim, zoom=args.zoom, margin=args.margin, sub_band=args.sub_band,
     )
