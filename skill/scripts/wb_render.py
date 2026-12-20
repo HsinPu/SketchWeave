@@ -449,10 +449,13 @@ class Renderer:
                 self._tick_zoom()
                 self._write(pen_xy)
         else:
-            # bloom：由墨線往外暈開（距離場 + 噪聲）
-            dist = cv2.distanceTransform((1 - ink_in).astype(np.uint8), cv2.DIST_L2, 3).astype(np.float32)
-            dn = dist * (0.78 + 0.44 * self.noise)
-            rmax = max(1.0, float(dn[ys, xs].max()))
+            # bloom：由墨線往外暈開（距離場 + 噪聲）；沒有墨線時用噪聲場順序浮現
+            if ink_in.any():
+                dist = cv2.distanceTransform((1 - ink_in).astype(np.uint8), cv2.DIST_L2, 3).astype(np.float32)
+                dn = dist * (0.78 + 0.44 * self.noise)
+            else:
+                dn = 0.05 + 0.9 * self.noise
+            rmax = max(1e-3, float(dn[ys, xs].max()))
             for f in range(frames):
                 r = ease_in_out_sine((f + 1) / frames) * rmax
                 mask = (dn <= r) & zone & ~self.revealed
@@ -591,13 +594,17 @@ class Renderer:
                 accent_frames = 0
                 if cfg.accents and el.get("accent"):
                     accent_frames = min(total_frames // 3, max(2, int(round(0.32 * cfg.fps))))
-                ink_frames = max(1, min(total_frames - accent_frames - 1,
-                                        int(round(dur * cfg.ink_ratio * cfg.fps / 1000.0))))
+                if plan.get("samples"):
+                    ink_frames = max(1, min(total_frames - accent_frames - 1,
+                                            int(round(dur * cfg.ink_ratio * cfg.fps / 1000.0))))
+                else:
+                    ink_frames = 0          # 沒有墨線（純色塊）→ 直接進上色段
                 color_frames = max(1, total_frames - accent_frames - ink_frames)
                 self._el_frames = 0
                 self._el_total = ink_frames + color_frames + accent_frames
                 self.zoom_mult = 1.0
-                self._draw_ink(plan, ink_frames, allowed)
+                if ink_frames > 0:
+                    self._draw_ink(plan, ink_frames, allowed)
                 self._draw_color(plan, color_frames, allowed)
                 if accent_frames:
                     self._draw_accent(el, accent_frames)
