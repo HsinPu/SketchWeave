@@ -517,8 +517,18 @@ class Renderer:
             else:
                 dn = 0.05 + 0.9 * self.noise
             rmax = max(1e-3, float(dn[ys, xs].max()))
+            # 進度用「已覆蓋面積比例」而不是半徑：半徑的 ease 尾巴會讓上色提早停住
+            # （紙偶風這種大色塊特別明顯，最後 0.3–0.8 秒整個畫面不動）
+            vals = dn[ys, xs]
+            step = max(1, int(vals.size // 20000))
+            srt = np.sort(vals[::step])
             for f in range(frames):
-                r = ease_in_out_sine((f + 1) / frames) * rmax
+                # 起始就給 4% 面積（避免上色段一開頭 0.3 秒幾乎沒動）
+                p = min(1.0, 0.04 + 0.96 * ease_in_out_sine((f + 1) / frames))
+                j = min(srt.size - 1, int(p * (srt.size - 1)))
+                r = float(srt[j]) if srt.size else rmax
+                if f == frames - 1:
+                    r = rmax + 1e-3
                 mask = (dn <= r) & zone & ~self.revealed
                 if mask.any():
                     self.canvas[mask] = self.final[mask]

@@ -67,6 +67,7 @@ NO numbers, NO labels, NO logos, no 3D render, no photorealism.
 - 不要讓紙偶／紙片是深色大面積（投影會被當成墨線，起筆段會變一片黑）；背景要單一素紙。
 - 關節的兩腳釘（brads）是這個風格的靈魂，記得寫進提示詞；每個角色都要有可動關節（肩、肘、髖）。
 - 整支影片用同一套紙張色＋同一組平塗色；不要混 A/B 風。
+- **紙底色要明確給**：紙偶圖的四角常是彩色紙片（雲、草地）→ render 的 auto 紙底會變彩色，一律加 `--paper "#F3E3C2"`（實測場景整面變橘紅就是這個原因）。
 - **真人照片走這風**：不用 AI 生圖（不像）→ `photo2lineart.py ... --paper-cut --palette "#EFE0C4,#EBC9A6,#D9A47F,#8A5A3C,#3A3330"`（k 片色紙層疊＋投影＋紙紋，見 `real-people-photos.md` 第 6 節）。
 - **分區注意**：紙片的投影會把相鄰元素黏在一起，`autoregion.py` 實測只切出 1–2 個大框 → 紙偶風格要**手動寫 `region`**（或用 `--preview` 看過再微調），別直接相信自動分區。
 

@@ -1,7 +1,7 @@
 ---
 name: sketch-whiteboard
 description: "把 SRT 或主題做成白板手繪動畫：自動分區、預覽台調整、可混旁白與字幕。"
-version: 0.9.1
+version: 0.9.2
 author: HsinPu, Hermes Agent
 license: MIT
 platforms: [windows, macos, linux]
@@ -24,7 +24,7 @@ metadata:
 
 1. **元素（element）**：一幕拆成數個依敘事順序出場的元素，每個元素是一個矩形 `region` 加上 `startMs` / `durationMs`。
 2. **允許遮罩**：元素的可畫範圍 = 自己的 `region` − 後續元素的 `region` − 自己的 `protect`。未開始的元素在成片裡完全不露線。
-3. **每元素兩段**：`ink`（沿骨架筆畫連續落墨，佔 `--ink-ratio`，預設 0.62）→ `color`（`bloom`：距離場讓顏色由墨線往外暈開；`wipe`：由上而下）。全部畫完後停留 `--hold-ms`（預設 650）。
+3. **每元素兩段**：`ink`（沿骨架筆畫連續落墨，佔 `--ink-ratio`，預設 0.62）→ `color`（`bloom`：距離場讓顏色由墨線往外暈開，進度以「已覆蓋面積比例」推進所以一路動到最後一幀；`wipe`：由上而下）。全部畫完後停留 `--hold-ms`（預設 650）。
 4. **字卡與遮罩無關**：`direction` / `handPath` 這類座標在 SketchWeave 不需要，筆跡由骨架自動決定。
 5. **鏡頭與點綴（豐富感）**：預設 `--camera focus`——每個元素會有自己的鏡頭（緩動推近到它的框、作畫時再慢推 1.04×、全部畫完拉回全景）。**收尾點綴（`accent`）預設關**——使用者偏好不要藍色圈圈、也不要紅色底線；要開得在 render 加 `--accents`，元素才會有 `"accent": "underline" | "highlight" | "circle"` 的手繪收尾。鉛筆會隨筆畫方向傾斜。
 
@@ -175,7 +175,7 @@ python skill/scripts/prepare_env.py          # 建 .venv 並安裝 opencv-python
 - 首幀是乾淨紙底，沒有任何提前露出的線條或色塊。
 - `canvas` 等於原圖尺寸；所有 `region` 是整數且落在畫布內；`sequence` 與字幕敘事順序一致。
 - 中段幀：未開始的元素、前面元素的 `protect` 區域都不露線。
-- 上色只從墨線往外擴散（`bloom`）或由上而下（`wipe`），沒有矩形接縫（紙底色預設取自插圖四角）。
+- 上色只從墨線往外擴散（`bloom`）或由上而下（`wipe`），沒有矩形接縫（紙底色預設取自插圖四角；**四角是彩色紙片（雲、紙偶）時會被判成彩色 → 明確給 `--paper "#F3E3C2"`**）。
 - 每個元素結束時，該區 `region` 內的畫面應完整出現；全部結束後至少停留 0.5 秒完整圖。
 - 字幕位置：直式預設底部留 20% 字幕帶；字級預設 `高/34`，句太長會自動縮字（最多 2 行）。
 - 有 `--audio` 時：影片長度 ≥ 音檔長度（`render.py` 會自動把總長拉到音檔長度）。

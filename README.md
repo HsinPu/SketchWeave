@@ -190,6 +190,11 @@ MIT © 2026 HsinPu, Hermes Agent. All code, assets and rendering logic are origi
 
 ## What changed
 
+- **v0.9.2** — colour bloom progress now follows **covered area** (quantile of the distance
+  field) instead of radius, with a 4 % start floor: the colour keeps moving until the last
+  frame (big flat colour areas used to finish 0.3–0.8 s early and look frozen).
+  Docs note: pass `--paper` explicitly when image corners are coloured paper pieces — auto
+  paper sampling turns the whole scene coloured.
 - **v0.9.1** — `photo2lineart.py --paper-cut`: real-person photos become a **paper-cut collage
   portrait** (k flat colour paper pieces stacked big→small, each with drop shadow, paper edge
   and grain; `--k`, `--edge`, `--shadow`, `--palette` to snap colours to a paper palette).

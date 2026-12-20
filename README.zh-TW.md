@@ -156,6 +156,7 @@ MIT © 2026 HsinPu, Hermes Agent。程式、素材與渲染邏輯皆為原創。
 
 ## 版本紀錄
 
+- **v0.9.2** — 上色（bloom）進度改成「已覆蓋面積比例」（距離場分位數）＋起始 4% 下限：顏色一路動到最後一幀（大色塊以前會提早 0.3–0.8 秒畫完、看起來像停住）；文件補註：圖片四角是彩色紙片時 auto 紙底會變彩色 → 要明確給 `--paper`。
 - **v0.9.1** — `photo2lineart.py --paper-cut`：真人照片可轉「剪紙拼貼肖像」（k 片平塗色紙片由大到小層疊，每片投影＋紙邊＋紙紋；`--k`／`--edge`／`--shadow`／`--palette` 吸色票）。SKILL.md 真實人物第 4 步、`real-people-photos.md` 第 6 節、preset C 註記同步。
 - **v0.9.0** — 新增風格 **preset C：紙偶（paper puppet）**（層疊剪紙、投影、兩腳釘關節、紙紋）到 `references/image-prompts.md`，附生成範例 `references/style-samples/preset-c-paper-puppet.jpg`；實測可進管線（紙片邊緣＋投影當墨線，再暈開上色）。
 - **v0.8.1** — `examples/musk-30s/demo.mp4` 改成**無聲**（移除音軌）：repo 裡的範例成片一律不帶旁白；SKILL.md 交付步驟也加註。
