@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import argparse
 import shutil
+from fractions import Fraction
 import subprocess
 import sys
 import tempfile
@@ -85,8 +86,9 @@ def _ffmpeg_flip(inputs: list[Path], output: Path, t: float) -> bool:
         n_t = max(2, int(round(t * fps)))
         proc = subprocess.Popen(
             [ff, "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "bgr24",
-             "-s", f"{w}x{h}", "-r", f"{fps:.3f}", "-i", "-", "-c:v", "libx264",
-             "-crf", "20", "-pix_fmt", "yuv420p", "-movflags", "+faststart", str(output)],
+             "-s", f"{w}x{h}", "-r", f"{fps:.3f}", "-i", "-", "-vf", "setsar=1",
+             "-c:v", "libx264", "-crf", "20", "-pix_fmt", "yuv420p",
+             "-movflags", "+faststart", str(output)],
             stdin=subprocess.PIPE)
         old_last = None
         for idx, cap in enumerate(caps):
@@ -159,7 +161,8 @@ def _ffmpeg_xfade(inputs: list[Path], output: Path, transition: str, t: float) -
     cmd = [ff, "-y", "-loglevel", "error"]
     for p in inputs:
         cmd += ["-i", str(p)]
-    cmd += ["-filter_complex", ";".join(parts), "-map", f"[{prev}]",
+    parts.append(f"[{prev}]setsar=1[vs]")
+    cmd += ["-filter_complex", ";".join(parts), "-map", "[vs]",
             "-c:v", "libx264", "-crf", "20", "-pix_fmt", "yuv420p",
             "-movflags", "+faststart", str(output)]
     r = subprocess.run(cmd, capture_output=True, text=True)
@@ -184,8 +187,8 @@ def _ffmpeg_concat(inputs: list[Path], output: Path) -> bool:
         # 串流參數不一致時重編碼
         r = subprocess.run(
             [ff, "-y", "-loglevel", "error", "-f", "concat", "-safe", "0",
-             "-i", list_path, "-c:v", "libx264", "-crf", "20", "-pix_fmt", "yuv420p",
-             "-c:a", "aac", "-b:a", "192k", str(output)],
+             "-i", list_path, "-vf", "setsar=1", "-c:v", "libx264", "-crf", "20",
+             "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", str(output)],
             capture_output=True, text=True)
         return r.returncode == 0
     finally:
@@ -210,6 +213,10 @@ def _pyav_concat(inputs: list[Path], output: Path) -> bool:
                 out_v = out.add_stream("h264", rate=st.average_rate or 30)
                 out_v.width, out_v.height = st.width, st.height
                 out_v.pix_fmt = "yuv420p"
+                try:
+                    out_v.codec_context.sample_aspect_ratio = Fraction(1, 1)
+                except Exception:
+                    pass
                 out_v.options = {"crf": "20", "preset": "medium"}
             for frame in inp.decode(video=0):
                 frame.pts = None

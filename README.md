@@ -28,7 +28,7 @@ scene-01.png ──▶ autoregion.py ──▶ annotation.json  (+ check image)
      render.py  (ink → bloom · camera · accents · subtitles · audio)   per scene
                                         │
                                         ▼
-              merge.py ──▶ final.mp4 ──▶ checkpauses.py (no dead air)
+        merge.py ──▶ final.mp4 ──▶ checkpauses.py (no dead air) ──▶ checkvideo.py (9:16)
 ```
 
 ## What is different
@@ -82,6 +82,7 @@ SketchWeave/
 │     ├─ merge.py               ← CLI: concat scenes (page-flip transition)
 │     ├─ photo2lineart.py       ← CLI: licensed photo → paper + ink + colour sketch
 │     ├─ checkpauses.py         ← CLI: scan the final MP4 for dead air (static runs)
+│     ├─ checkvideo.py          ← CLI: pre-publish check (size, SAR/DAR ratio, fps, audio)
 │     └─ prepare_env.py         ← .venv bootstrap
 ├─ examples/                    ← ready-to-run pack + demo.mp4 (30 s vertical)
 │  └─ musk-30s/                 ← 5 scenes: photo sketch + AI pages, annotations, SRT, CREDITS
@@ -191,6 +192,10 @@ MIT © 2026 HsinPu, Hermes Agent. All code, assets and rendering logic are origi
 
 ## What changed
 
+- **v0.11.0** — ratio metadata is written by the pipeline (`setsar=1` in render/merge)
+  and checked by the new `skill/scripts/checkvideo.py`: SAR must be 1:1 and DAR must match
+  `--expect 9:16|16:9` (a missing SAR made players squash 9:16 videos into a square).
+  Delivery now ends with `checkpauses.py` → `checkvideo.py`.
 - **v0.10.0** — outline fidelity & timeline fixes: `--ink-block` / `--ink-c` (adaptive-threshold
   params; soft-edged art such as paper-puppet needs `--ink-block 21 --ink-c 6`, otherwise only
   fragments of the outline become ink and drawn outlines look faint); background is now the

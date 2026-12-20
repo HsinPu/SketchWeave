@@ -201,6 +201,15 @@ class TestRenderer(unittest.TestCase):
             stats2 = r2.render(Path(td) / "raw.mp4")
             self.assertGreaterEqual(stats2["frames_rendered"], stats["frames_rendered"])
 
+    def test_checkvideo_ratio_helpers(self):
+        from checkvideo import _ratio, same_ratio
+        self.assertEqual(_ratio("9:16"), (9, 16))
+        self.assertIsNone(_ratio(None))
+        self.assertTrue(same_ratio("9:16", 720, 1280))
+        self.assertTrue(same_ratio("16:9", 1280, 720))
+        self.assertFalse(same_ratio("16:9", 720, 1280))
+        self.assertFalse(same_ratio(None, 720, 1280))
+
     def test_background_is_border_connected(self):
         from wb_render import artwork_mask, sample_background
         img = np.full((200, 200, 3), (194, 227, 243), np.uint8)   # 奶油紙底（BGR）

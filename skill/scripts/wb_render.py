@@ -16,6 +16,7 @@ from __future__ import annotations
 import copy
 import math
 import shutil
+from fractions import Fraction
 import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -781,6 +782,10 @@ def _encode_with_pyav(src: Path, dst: Path, audio: Path | None, log) -> Path:
         out_v = out.add_stream("h264", rate=in_v.average_rate or 30)
         out_v.width, out_v.height = in_v.width, in_v.height
         out_v.pix_fmt = "yuv420p"
+        try:
+            out_v.codec_context.sample_aspect_ratio = Fraction(1, 1)   # 一定要寫比例，否則播放器可能當正方形
+        except Exception:
+            pass
         out_v.options = {"crf": "20", "preset": "medium"}
         for frame in inp.decode(video=0):
             frame.pts = None
@@ -821,7 +826,7 @@ def encode_h264(src: str | Path, dst: str | Path, crf: int = 20,
         cmd = [ff, "-y", "-loglevel", "error", "-i", str(src)]
         if audio_p is not None:
             cmd += ["-i", str(audio_p)]
-        cmd += ["-c:v", "libx264", "-preset", "medium", "-crf", str(crf),
+        cmd += ["-vf", "setsar=1", "-c:v", "libx264", "-preset", "medium", "-crf", str(crf),
                 "-pix_fmt", "yuv420p", "-movflags", "+faststart"]
         if audio_p is not None:
             cmd += ["-map", "0:v:0", "-map", "1:a:0", "-c:a", "aac", "-b:a", "192k", "-shortest"]

@@ -1,7 +1,7 @@
 ---
 name: sketch-whiteboard
 description: "把 SRT 或主題做成白板手繪動畫：自動分區、預覽台調整、可混旁白與字幕。"
-version: 0.10.0
+version: 0.11.0
 author: HsinPu, Hermes Agent
 license: MIT
 platforms: [windows, macos, linux]
@@ -129,6 +129,7 @@ metadata:
    `--ink-only`：只畫線稿、不上色（成片停在線稿）。`--ink-block` / `--ink-c`：墨線自適應閾值（紙偶等**柔邊風格用 `--ink-block 21 --ink-c 6`**，不然墨線只抓到零星片段，畫出來的輪廓會很淺）。`--line-pause N`：每個元素線稿畫完後、上色前停 N ms（猜謎／教學節奏）。
    抽查 3 幀：開場（乾淨紙底）、任一中段（未輪到的元素不露線）、結尾（完整圖）與音字同步。**停，等確認。**
    渲染完跑 `checkpauses.py 成片.mp4`（多幕在合併後跑）確認沒有非預期停頓（見「停頓檢查（強制）」）。
+   合併完（含混音）跑 `checkvideo.py 成片.mp4 --expect 9:16`（或 16:9）確認尺寸／比例標記（見「出片檢查（強制）」）。
 6. **多幕合併**（僅多幕）
    ```bash
    <ENV_PY> skill/scripts/merge.py --inputs s1.mp4 s2.mp4 --output final.mp4 \
@@ -156,6 +157,23 @@ python skill/scripts/prepare_env.py          # 建 .venv 並安裝 opencv-python
 - 幕結尾距離下一次翻頁 ≤ 0.3 秒（`merge.py` 的翻頁 0.45 秒會吃掉這段）；不要讓元素提早畫完晾在那。
 - 只有「同一句、兩個元素」才需要一個元素接一個元素；跨句就拆幕。
 
+## 出片檢查（強制）
+
+交付前（多幕＝合併＋混音之後）跑：
+
+```bash
+<ENV_PY> skill/scripts/checkvideo.py 成片.mp4 --expect 9:16     # 橫式用 --expect 16:9
+```
+
+它檢查：寬高、**SAR 必須 1:1、DAR 必須等於期望比例**、幀率、長度、音軌長度。
+
+- `[FAIL] SAR 沒標或不是 1:1` → 播放器（實測 Telegram 內建／網頁播放器）會把直式片當**正方形壓扁**。
+  `render.py` 與 `merge.py` 已自動寫 `setsar=1`；舊檔／外部轉檔就重壓一次：
+  `ffmpeg -i in.mp4 -vf setsar=1 -aspect 9:16 -c:v libx264 -crf 23 -c:a copy -movflags +faststart out.mp4`
+- `[FAIL] 尺寸不是期望的 9:16` → 你用了錯的 `--size`，重出。
+- 音軌長度差 > 0.35s → 混音沒對齊，回去看 `-shortest`／`apad`。
+- `[ok] 出片檢查通過` 才交付；exit code 0＝過、1＝沒過。
+
 ## 停頓檢查（強制）
 
 渲染完（多幕就在合併＋混音之後）跑：
@@ -174,6 +192,7 @@ python skill/scripts/prepare_env.py          # 建 .venv 並安裝 opencv-python
 ## 品質檢查
 
 - 沒有非預期停頓（`checkpauses.py` 輸出 `[ok]`）。
+- 出片檢查通過（`checkvideo.py` 輸出 `[ok]`：SAR 1:1、DAR 符合 9:16 或 16:9）。
 - 首幀是乾淨紙底，沒有任何提前露出的線條或色塊。
 - `canvas` 等於原圖尺寸；所有 `region` 是整數且落在畫布內；`sequence` 與字幕敘事順序一致。
 - 中段幀：未開始的元素、前面元素的 `protect` 區域都不露線。
