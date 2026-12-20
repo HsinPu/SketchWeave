@@ -7,9 +7,25 @@
 插圖裡每個元素會跟著它的字幕句子出場：鉛筆筆尖沿著線稿的**骨架**一筆一筆走過，接著顏色**從墨線往外暈開**。輸出是普通 MP4（直式或橫式），可選配旁白音軌與燒錄字幕。
 
 ```
-SRT ──▶ 分鏡 ──▶ 線稿 PNG ──▶ 自動分區 ──▶ 預覽台 ──▶ MP4
-                                  │             │
-                            annotation.json ◀── 拖框 / 排序 / 改時間
+SRT
+ │  srtkit.py
+ ▼
+分鏡（每幕 25–35 秒）
+ │
+ ▼
+圖 brief ──▶ image_generate ──▶ vision 檢查 ──(沒達預期)──▶ 重新生成
+                                     │ 通過
+                                     ▼
+scene-01.png ──▶ autoregion.py ──▶ annotation.json（＋編號檢查圖）
+                                     │
+                                     ▼
+                        preview.html（選用：拖框／排序／改時間）
+                                     │
+                                     ▼
+     render.py（ink → bloom · 鏡頭 · 點綴 · 字幕 · 音軌）   每幕一次
+                                     │
+                                     ▼
+                        merge.py ──▶ final.mp4
 ```
 
 ## 不一樣的地方
@@ -137,7 +153,8 @@ MIT © 2026 HsinPu, Hermes Agent。程式、素材與渲染邏輯皆為原創。
 
 ## 版本紀錄
 
-- **v0.3.1** — SKILL.md 新增「生圖檢查（強制）」：每張圖生完 agent 都要自己看一次、逐條核對，沒達預期就改提示詞重生（最多 2–3 次）。
+- **v0.3.2** — 更新 README 流程圖到現在的管線（分鏡 → 圖 brief → 生圖 → vision 檢查回圈 → 自動分區 → 預覽台 → 渲染 → 合併）。
+- **v0.3.1** — SKILL.md 新增「生圖檢查（強制）」：每張圖生完 agent 都要自己看一次、逐條核對，沒達到預期就改提示詞重生（最多 2–3 次）。
 - **v0.3.0** — 新增 `--ink-only`（停在線稿）、`--line-pause MS`（線稿畫完後停頓再上色）；生圖引導改寫成 agent 完整 playbook（brief → 風格 preset → 模板 → vision 檢查 → 失敗對照表），附 preset 範例圖 `skill/references/style-samples/`。
 - **v0.2.3** — 加現成範例包（`examples/news-ai-math/`：3 張 AI 插圖＋標註＋SRT）與生圖提示詞模板（`skill/references/image-prompts.md`，含檢查清單）。
 - **v0.2.2** — 沒有墨線的元素（純色塊）跳過起筆段、改用噪聲場依序浮現，不再空等。

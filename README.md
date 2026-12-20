@@ -10,9 +10,25 @@ the ink lines**. Output is a plain MP4 (vertical or horizontal), optionally with
 narration track and burned-in subtitles.
 
 ```
-SRT ──▶ storyboard ──▶ line-art PNG ──▶ auto regions ──▶ preview console ──▶ MP4
-                                            │                    │
-                                     annotation.json ◀────  drag / reorder / retime
+SRT
+ │  srtkit.py
+ ▼
+storyboard (25–35 s per scene)
+ │
+ ▼
+image brief ──▶ image_generate ──▶ vision check ──(off-target)──▶ regenerate
+                                        │ pass
+                                        ▼
+scene-01.png ──▶ autoregion.py ──▶ annotation.json  (+ check image)
+                                        │
+                                        ▼
+                       preview.html  (optional: drag / reorder / retime)
+                                        │
+                                        ▼
+     render.py  (ink → bloom · camera · accents · subtitles · audio)   per scene
+                                        │
+                                        ▼
+                        merge.py ──▶ final.mp4
 ```
 
 ## What is different
@@ -163,6 +179,8 @@ MIT © 2026 HsinPu, Hermes Agent. All code, assets and rendering logic are origi
 
 ## What changed
 
+- **v0.3.2** — refreshed the README flow diagram to the current pipeline (storyboard →
+  brief → generate → vision check loop → auto regions → preview → render → merge).
 - **v0.3.1** — SKILL.md: new mandatory "illustration check" section — the agent must
   look at every generated image itself, and regenerate (2–3 tries) when it misses the
   checklist.
