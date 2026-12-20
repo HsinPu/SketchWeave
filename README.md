@@ -193,6 +193,10 @@ MIT © 2026 HsinPu, Hermes Agent. All code, assets and rendering logic are origi
 
 ## What changed
 
+- **v0.14.1** — SKILL.md now has a table of the **flags you always pass**
+  (`render.py`: `--size --long-edge --fps --srt`; `merge.py`: `--inputs --output`;
+  `checkpauses.py`: `--cuts`; `checkvideo.py`: `--expect`; `plan_scenes.py`: srt/`--work-dir`/
+  `--img-dir`/`--canvas`/`--audio`) and a list of what is automatic/default.
 - **v0.14.0** — fewer flags: ink thresholds are **auto** (15/10 coverage <10% → 21/6 for
   soft-edged art) and `plan_scenes.py` writes `renderHints` (`noSync`, `holdMs: 0`) into every
   annotation, so `render.py` needs no `--no-sync` / `--hold-ms` / `--ink-block` / `--ink-c`.

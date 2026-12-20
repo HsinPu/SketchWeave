@@ -1,7 +1,7 @@
 ---
 name: sketch-whiteboard
 description: "把 SRT 或主題做成白板手繪動畫：自動分區、預覽台調整、可混旁白與字幕。"
-version: 0.14.0
+version: 0.14.1
 author: HsinPu, Hermes Agent
 license: MIT
 platforms: [windows, macos, linux]
@@ -132,6 +132,17 @@ metadata:
        [--ink-block auto] [--ink-c auto] [--hold-ms auto]
    ```
    `--ink-only`：只畫線稿、不上色（成片停在線稿）。`--ink-block` / `--ink-c`：**預設 auto**——墨線覆蓋率 <10%（紙偶等柔邊圖，實測 3–8%）自動用 21/6，深色描邊的圖（馬克筆／水墨 15–35%）用 15/10；手動給旗標才覆蓋。`--line-pause N`：每個元素線稿畫完後、上色前停 N ms（猜謎／教學節奏）。
+
+   **固定要給的參數（每支片都一樣要寫）**
+   | 工具 | 固定要給 | 備註 |
+   |---|---|---|
+   | `render.py` | `--size` `--long-edge` `--fps` `--srt` | 例如 `--size 9:16 --long-edge 1280 --fps 30 --srt work/scene-01.srt`；單幕要混音才加 `--audio` |
+   | `merge.py` | `--inputs …` `--output` | 轉場預設 flip 450ms，不用寫 |
+   | `checkpauses.py` | 影片路徑＋`--cuts work/cuts.txt` | 有刻意收尾停頓時必給 cuts |
+   | `checkvideo.py` | 影片路徑＋`--expect 9:16`（或 16:9） | 比例要對 |
+   | `plan_scenes.py` | `final.srt` `--work-dir` `--img-dir` `--canvas` `--audio` | 其餘（提早 1 秒、cut −0.05、影格對齊）已內建 |
+
+   其餘全部**自動／預設**（不用下）：墨線參數（auto）、紙底色（auto）、accent（預設關）、`setsar`（自動寫）、`renderHints` 的 noSync／holdMs（plan_scenes 寫、render 自動讀）、轉場（flip 450ms）、`crf 20`、`fps 30`、bloom 面積分位數＋起始 8%。
    抽查 3 幀：開場（乾淨紙底）、任一中段（未輪到的元素不露線）、結尾（完整圖）與音字同步。**停，等確認。**
    渲染完跑 `checkpauses.py 成片.mp4`（多幕在合併後跑）確認沒有非預期停頓（見「停頓檢查（強制）」）。
    合併完（含混音）跑 `checkvideo.py 成片.mp4 --expect 9:16`（或 16:9）確認尺寸／比例標記（見「出片檢查（強制）」）。

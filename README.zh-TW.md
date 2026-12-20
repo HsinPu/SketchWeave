@@ -158,6 +158,7 @@ MIT © 2026 HsinPu, Hermes Agent。程式、素材與渲染邏輯皆為原創。
 
 ## 版本紀錄
 
+- **v0.14.1** — SKILL.md 新增「**固定要給的參數**」表（`render.py` 的 `--size --long-edge --fps --srt`、`merge.py` 的 `--inputs --output`、`checkpauses.py` 的 `--cuts`、`checkvideo.py` 的 `--expect`、`plan_scenes.py` 的 srt/`--work-dir`/`--img-dir`/`--canvas`/`--audio`）與「自動／預設」清單。
 - **v0.14.0** — 少下旗標：墨線參數改**自動**（15/10 覆蓋率 <10% → 21/6 給柔邊圖）；`plan_scenes.py` 在每幕 annotation 寫 `renderHints`（noSync、holdMs 0）→ `render.py` 不用再下 `--no-sync`／`--hold-ms`／`--ink-block`／`--ink-c`。實測零旗標重渲紙偶幕＝交付版畫面。
 - **v0.13.0** — 新增 `skill/scripts/plan_scenes.py`：一句一幕，一次產出每幕 `.srt`、`.annotation.json`（影格對齊：提早 1 秒畫完、切點＝下一句 −0.05 秒）、`cuts.txt`（給 `checkpauses --cuts`）與 `manifest.json`；SKILL.md 流程第 1 步改用這支。
 - **v0.12.0** — 節奏：每幕元素提早約 1 秒畫完（完整圖多停約 1.3 秒再翻頁；切點＝下一句開始 − 0.05 秒），SKILL.md「一幕一句」規則更新；`checkpauses.py` 加 `--cuts`／`--hold-max`，刻意留的收尾停頓會標 `[收尾停頓，預期]` 不算停頓。
