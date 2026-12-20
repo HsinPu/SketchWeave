@@ -193,6 +193,9 @@ MIT © 2026 HsinPu, Hermes Agent. All code, assets and rendering logic are origi
 
 ## What changed
 
+- **v0.14.2** — docs: `plan_scenes.py` defaults spelled out — `--finish-early 1.0`
+  (finish drawing 1 s before the sentence ends), `--lead-cut 0.05`, `--start-early 100`,
+  `--tail-pad 0.6` are built in and never need to be passed.
 - **v0.14.1** — SKILL.md now has a table of the **flags you always pass**
   (`render.py`: `--size --long-edge --fps --srt`; `merge.py`: `--inputs --output`;
   `checkpauses.py`: `--cuts`; `checkvideo.py`: `--expect`; `plan_scenes.py`: srt/`--work-dir`/

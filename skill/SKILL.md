@@ -1,7 +1,7 @@
 ---
 name: sketch-whiteboard
 description: "把 SRT 或主題做成白板手繪動畫：自動分區、預覽台調整、可混旁白與字幕。"
-version: 0.14.1
+version: 0.14.2
 author: HsinPu, Hermes Agent
 license: MIT
 platforms: [windows, macos, linux]
@@ -108,7 +108,7 @@ metadata:
    ```
    只有主題時：先寫口播稿（短片 50–60 秒、一支一個主題）→ 產生 SRT → 再跑 `srtkit.py`。
    輸出：每幕編號、核心意思、畫面主體、對應字幕區間、`sceneDurationMs`。**停，等確認。**
-   **一句一幕、影格對齊**：多幕（每句一幕）時用這支一次生出每幕 SRT＋annotation＋切點（內建節奏：元素提早 1 秒畫完、切點＝下一句開始 −0.05 秒、全部對齊 fps 影格）：
+   **一句一幕、影格對齊**：多幕（每句一幕）時用這支一次生出每幕 SRT＋annotation＋切點（內建節奏，**不用下旗標**：元素提早 1 秒畫完＝`--finish-early 1.0`、切點＝下一句開始 −0.05 秒＝`--lead-cut 0.05`、起畫提早 0.10 秒＝`--start-early 100`、全部對齊 fps 影格）：
    ```bash
    <ENV_PY> skill/scripts/plan_scenes.py work/final.srt --work-dir work --img-dir img        --canvas 720x1280 --audio audio/narration.mp3 [--labels labels.json]
    ```
@@ -140,9 +140,9 @@ metadata:
    | `merge.py` | `--inputs …` `--output` | 轉場預設 flip 450ms，不用寫 |
    | `checkpauses.py` | 影片路徑＋`--cuts work/cuts.txt` | 有刻意收尾停頓時必給 cuts |
    | `checkvideo.py` | 影片路徑＋`--expect 9:16`（或 16:9） | 比例要對 |
-   | `plan_scenes.py` | `final.srt` `--work-dir` `--img-dir` `--canvas` `--audio` | 其餘（提早 1 秒、cut −0.05、影格對齊）已內建 |
+   | `plan_scenes.py` | `final.srt` `--work-dir` `--img-dir` `--canvas` `--audio` | 其餘已內建、不用給：`--finish-early 1.0`（提早 1 秒畫完）、`--lead-cut 0.05`、`--start-early 100`、`--tail-pad 0.6`、影格對齊 |
 
-   其餘全部**自動／預設**（不用下）：墨線參數（auto）、紙底色（auto）、accent（預設關）、`setsar`（自動寫）、`renderHints` 的 noSync／holdMs（plan_scenes 寫、render 自動讀）、轉場（flip 450ms）、`crf 20`、`fps 30`、bloom 面積分位數＋起始 8%。
+   其餘全部**自動／預設**（不用下）：**提早 1 秒畫完（`--finish-early 1.0`）／切點 −0.05（`--lead-cut`）**、墨線參數（auto）、紙底色（auto）、accent（預設關）、`setsar`（自動寫）、`renderHints` 的 noSync／holdMs（plan_scenes 寫、render 自動讀）、轉場（flip 450ms）、`crf 20`、`fps 30`、bloom 面積分位數＋起始 8%。
    抽查 3 幀：開場（乾淨紙底）、任一中段（未輪到的元素不露線）、結尾（完整圖）與音字同步。**停，等確認。**
    渲染完跑 `checkpauses.py 成片.mp4`（多幕在合併後跑）確認沒有非預期停頓（見「停頓檢查（強制）」）。
    合併完（含混音）跑 `checkvideo.py 成片.mp4 --expect 9:16`（或 16:9）確認尺寸／比例標記（見「出片檢查（強制）」）。
@@ -170,7 +170,7 @@ python skill/scripts/prepare_env.py          # 建 .venv 並安裝 opencv-python
   - 反例：衛星（cue4）和錢袋（cue5）畫在同一張圖 → 衛星畫完要等 cue5 才輪到錢袋 → 中間 0.6 秒整頁不動。
   - 正解：衛星一幕、錢袋一幕，中間翻頁轉場。
 - 同一句裡的 2–3 個元素才可以放同一幕（照 `sequence` 順序畫，元素 `durationMs` 蓋到該句結束）。
-- **每幕提早約 1 秒畫完**（使用者 2026-12 定案）：元素 `durationMs` 收到「句子結束前 1.0 秒」→ 最後 1 秒是沒有鉛筆的完整圖＋字幕還在唸，觀眾看得完再翻頁；不要念完才剛畫完、馬上轉場。
+- **每幕提早約 1 秒畫完**（使用者 2026-12 定案；`plan_scenes.py` 的 `--finish-early` 預設就是 1.0，**不用下旗標**，要改才給）：元素 `durationMs` 收到「句子結束前 1.0 秒」→ 最後 1 秒是沒有鉛筆的完整圖＋字幕還在唸，觀眾看得完再翻頁；不要念完才剛畫完、馬上轉場。
   - 切點 `cut = 下一句開始 − 0.05 秒`（`merge.py` 翻頁 0.45 秒在 cut 之後），所以完整圖實際停留約 1.3 秒。
   - 對應做法：`fe = (cue_end − 1.0 − cut) × fps`、`fs = (cue_start − cut) × fps − 3`、`--no-sync --hold-ms 0`、`cut` 對齊 30fps 影格。
 - 只有「同一句、兩個元素」才需要一個元素接一個元素；跨句就拆幕。
