@@ -25,7 +25,7 @@ scene-01.png ──▶ autoregion.py ──▶ annotation.json（＋編號檢查
      render.py（ink → bloom · 鏡頭 · 點綴 · 字幕 · 音軌）   每幕一次
                                      │
                                      ▼
-                        merge.py ──▶ final.mp4
+                 merge.py ──▶ final.mp4 ──▶ checkpauses.py（停頓檢查）
 ```
 
 ## 不一樣的地方
@@ -38,7 +38,7 @@ scene-01.png ──▶ autoregion.py ──▶ annotation.json（＋編號檢查
 - **鏡頭推近**：每個元素有自己的鏡頭——緩動推到元素的框（`--camera-zoom` 上限 1.45）、作畫時慢慢再推近、結尾拉回全景（`--camera off` 可關）。
 - **收尾點綴**：元素加 `"accent": "underline" | "highlight" | "circle"`，上色後補一筆手繪底線／螢光筆／圈圈（`--no-accents` 可關）。
 - **自己的渲染器**：骨架化、筆畫追蹤、筆畫排序（最近端點貪婪＋可反轉）、遮罩不變量、H.264/PyAV、ffmpeg 混音。
-- **有測試**：`python -m unittest discover -s tests`（18 個測試：SRT、schema、遮罩不變量、鏡頭、點綴、線稿模式、渲染冒煙、自動分區、照片轉線稿、合併轉場）。
+- **有測試**：`python -m unittest discover -s tests`（19 個測試：SRT、schema、遮罩不變量、鏡頭、點綴、線稿模式、渲染冒煙、自動分區、照片轉線稿、停頓掃描、合併轉場）。
 
 本 repo 是獨立、原創的實作：自動分區、直式、字幕音軌、暈染上色都在同一條流程裡。
 
@@ -62,6 +62,7 @@ SketchWeave/
 │     ├─ srtkit.py              ← CLI：SRT 解析 + 分鏡
 │     ├─ merge.py               ← CLI：多幕合併（翻頁轉場）
 │     ├─ photo2lineart.py       ← CLI：授權照片 → 紙底＋墨線＋淡彩手繪稿
+│     ├─ checkpauses.py         ← CLI：掃成片有沒有停頓（畫面靜止段）
 │     └─ prepare_env.py         ← .venv 安裝
 ├─ examples/                    ← 程式 demo（make_demo.py）＋現成可跑的範例包
 │  └─ news-ai-math/             ← 3 張 AI 插圖 + 標註 + SRT（30 秒直式）
@@ -155,6 +156,7 @@ MIT © 2026 HsinPu, Hermes Agent。程式、素材與渲染邏輯皆為原創。
 
 ## 版本紀錄
 
+- **v0.6.0** — 新增 `skill/scripts/checkpauses.py`（逐幀差異掃成片，列出靜止 ≥250ms 的段落、結尾 hold 不算、`--strict` 給 CI）；SKILL.md 加兩條規則：**一句一幕**（不同句子的元素不要塞同一張圖）＋ 渲染後必跑停頓檢查。
 - **v0.5.2** — 新增 `--no-circles`（只拿掉 circle 收尾、保留底線／螢光筆）。
 - **v0.5.1** — `photo2lineart.py` 改用支援中文路徑的 `imread_unicode`／`imwrite_unicode`（Windows 中文資料夾原本會默默寫不出檔）。
 - **v0.5.0** — 真實人物：新增 `skill/scripts/photo2lineart.py`（授權照片 → 紙底＋墨線＋淡彩，grabCut 去背、`--box-out` 給元素框）與 `skill/references/real-people-photos.md`（CC0/CC BY 圖源、署名方式、參數表、檢查清單）；SKILL.md 流程改成「真實人物走照片、不走 AI 生圖」。

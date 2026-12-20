@@ -28,7 +28,7 @@ scene-01.png ──▶ autoregion.py ──▶ annotation.json  (+ check image)
      render.py  (ink → bloom · camera · accents · subtitles · audio)   per scene
                                         │
                                         ▼
-                        merge.py ──▶ final.mp4
+              merge.py ──▶ final.mp4 ──▶ checkpauses.py (no dead air)
 ```
 
 ## What is different
@@ -53,9 +53,9 @@ scene-01.png ──▶ autoregion.py ──▶ annotation.json  (+ check image)
   and a hand-drawn flourish is added after its colour (`--no-accents` to disable).
 - **Own renderer** — skeletonisation, stroke tracing, stroke ordering (greedy
   nearest-endpoint with reversal), mask invariants, H.264/PyAV, ffmpeg mux.
-- **Tests** — `python -m unittest discover -s tests` (18 tests: SRT, schema,
+- **Tests** — `python -m unittest discover -s tests` (19 tests: SRT, schema,
   masking invariant, camera, accents, ink-only/pause, render smoke, auto-region,
-  photo-to-lineart, merge transition).
+  photo-to-lineart, pause scan, merge transition).
 
 The pipeline is self-contained and original: auto regions, vertical layout,
 subtitles/audio and bloom fill live in one skill.
@@ -80,6 +80,7 @@ SketchWeave/
 │     ├─ srtkit.py              ← CLI: SRT parse + scene planning
 │     ├─ merge.py               ← CLI: concat scenes (page-flip transition)
 │     ├─ photo2lineart.py       ← CLI: licensed photo → paper + ink + colour sketch
+│     ├─ checkpauses.py         ← CLI: scan the final MP4 for dead air (static runs)
 │     └─ prepare_env.py         ← .venv bootstrap
 ├─ examples/                    ← procedural demo (make_demo.py) + ready-to-run packs
 │  └─ news-ai-math/             ← 3 AI illustrations + annotations + SRT (30 s vertical)
@@ -187,6 +188,10 @@ MIT © 2026 HsinPu, Hermes Agent. All code, assets and rendering logic are origi
 
 ## What changed
 
+- **v0.6.0** — new `skill/scripts/checkpauses.py` (frame-diff scan of the final MP4:
+  lists static runs ≥ 250 ms, tail hold excluded, `--strict` for CI) and two SKILL.md
+  rules: **one sentence = one scene** (don't stack two cues' elements in one image) and
+  a mandatory pause check after rendering.
 - **v0.5.2** — `--no-circles` flag: drop circle accents while keeping underline/highlight.
 - **v0.5.1** — `photo2lineart.py`: use unicode-safe `imread_unicode` / `imwrite_unicode`
   (Windows paths with Chinese characters used to fail silently).

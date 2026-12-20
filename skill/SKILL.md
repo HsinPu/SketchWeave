@@ -1,7 +1,7 @@
 ---
 name: sketch-whiteboard
 description: "把 SRT 或主題做成白板手繪動畫：自動分區、預覽台調整、可混旁白與字幕。"
-version: 0.5.2
+version: 0.6.0
 author: HsinPu, Hermes Agent
 license: MIT
 platforms: [windows, macos, linux]
@@ -119,6 +119,7 @@ metadata:
    ```
    `--ink-only`：只畫線稿、不上色（成片停在線稿）。`--line-pause N`：每個元素線稿畫完後、上色前停 N ms（猜謎／教學節奏）。
    抽查 3 幀：開場（乾淨紙底）、任一中段（未輪到的元素不露線）、結尾（完整圖）與音字同步。**停，等確認。**
+   渲染完跑 `checkpauses.py 成片.mp4`（多幕在合併後跑）確認沒有非預期停頓（見「停頓檢查（強制）」）。
 6. **多幕合併**（僅多幕）
    ```bash
    <ENV_PY> skill/scripts/merge.py --inputs s1.mp4 s2.mp4 --output final.mp4 \
@@ -135,8 +136,33 @@ python skill/scripts/prepare_env.py          # 建 .venv 並安裝 opencv-python
 ```
 成功後末行是 `ENV_PY=<路徑>`；之後的渲染指令都用這個解譯器。系統有 `ffmpeg` 會用它做 H.264 轉檔與混音，沒有時退回 PyAV（僅影像）。
 
+## 一幕一句（避免停頓）
+
+- **一句字幕一幕**：兩個元素對應的句子不同（句子間有換氣空檔，音檔常見 0.5–0.8 秒）→ **分成兩幕**（各自一張圖、各自 `render.py`，中間 `merge.py` 會翻頁），不要塞在同一張圖的上下半。
+  - 反例：衛星（cue4）和錢袋（cue5）畫在同一張圖 → 衛星畫完要等 cue5 才輪到錢袋 → 中間 0.6 秒整頁不動。
+  - 正解：衛星一幕、錢袋一幕，中間翻頁轉場。
+- 同一句裡的 2–3 個元素才可以放同一幕（照 `sequence` 順序畫，元素 `durationMs` 蓋到該句結束）。
+- 幕結尾距離下一次翻頁 ≤ 0.3 秒（`merge.py` 的翻頁 0.45 秒會吃掉這段）；不要讓元素提早畫完晾在那。
+- 只有「同一句、兩個元素」才需要一個元素接一個元素；跨句就拆幕。
+
+## 停頓檢查（強制）
+
+渲染完（多幕就在合併＋混音之後）跑：
+
+```bash
+<ENV_PY> skill/scripts/checkpauses.py 成片.mp4
+```
+
+它逐幀縮圖比對，列出「畫面靜止 ≥ 250ms」的區段（結尾 hold 不算）並提示 `pause a–b (x.xxs)`。
+
+- 有列出 → 修：① 下一個元素 `startMs` 提早（直接接在前一個元素結束）② 或把這兩句**拆成兩幕**（最乾淨）③ 或縮短音檔句子間隔；改完重跑 `checkpauses.py`。
+- 沒列出 → 過關。
+- 若停頓段其實是「慢速上色、鉛筆還在山坡上」→ 可判為正常；門檻可調 `--min-ms 400`／`--thr 0.35`。
+- `--strict` 可讓它回傳 exit code 1（腳本／CI 用）。
+
 ## 品質檢查
 
+- 沒有非預期停頓（`checkpauses.py` 輸出 `[ok]`）。
 - 首幀是乾淨紙底，沒有任何提前露出的線條或色塊。
 - `canvas` 等於原圖尺寸；所有 `region` 是整數且落在畫布內；`sequence` 與字幕敘事順序一致。
 - 中段幀：未開始的元素、前面元素的 `protect` 區域都不露線。

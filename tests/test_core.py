@@ -235,6 +235,26 @@ class TestRenderer(unittest.TestCase):
             self.assertGreater(int((out.max(axis=2) < 90).sum()), 100)   # 有墨線
             self.assertGreater(box["box"]["width"], 10)
 
+    def test_checkpauses_detects_static_run(self):
+        from checkpauses import scan
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td) / "v.mp4"
+            vw = cv2.VideoWriter(str(p), cv2.VideoWriter_fourcc(*"mp4v"), 15, (160, 90))
+            for i in range(36):
+                img = np.full((90, 160, 3), 240, np.uint8)
+                if i < 10:
+                    x = 10 + i * 6
+                elif i < 26:
+                    x = 10 + 9 * 6          # 靜止 16 幀 ≈ 1.07 s
+                else:
+                    x = 10 + (i - 16) * 6
+                cv2.rectangle(img, (x, 20), (x + 20, 60), (30, 30, 30), -1)
+                vw.write(img)
+            vw.release()
+            pauses, total, frames, fps = scan(str(p), thr=0.35, min_ms=400, tail_sec=0.3)
+            self.assertEqual(len(pauses), 1)
+            self.assertGreater(pauses[0][2], 0.8)
+
     def test_merge_transition_keeps_timing(self):
         import shutil as _sh
         import subprocess as _sp
