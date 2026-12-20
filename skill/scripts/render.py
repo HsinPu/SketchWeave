@@ -50,6 +50,7 @@ def _parse_args(argv=None):
     p.add_argument("--camera-ease", type=int, default=450, help="鏡頭移動緩動毫秒")
     p.add_argument("--camera-drift", type=float, default=1.04, help="作畫期間的慢推近倍率")
     p.add_argument("--no-accents", action="store_true", help="不做 highlight/underline/circle 收尾")
+    p.add_argument("--no-circles", action="store_true", help="只拿掉 circle 類收尾（保留底線／螢光筆）")
     p.add_argument("--ink-only", action="store_true", help="只畫線稿、不上色（成片停在線稿）")
     p.add_argument("--line-pause", type=int, default=0,
                    help="每個元素線稿畫完後、上色前停頓 N ms（猜謎／教學節奏）")
@@ -96,6 +97,11 @@ def main(argv=None) -> int:
         if not args.force:
             print(f"[err] 標註驗證失敗（{len(issues)} 項）；修正或加 --force 後重試")
             return 2
+
+    if getattr(args, "no_circles", False):
+        for _e in ann.get("elements", []):
+            if str(_e.get("accent", "")).lower() == "circle":
+                _e.pop("accent", None)
 
     cues = load_srt(args.srt) if args.srt else None
     audio_ms = media_duration_ms(args.audio) if args.audio else None

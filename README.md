@@ -164,6 +164,7 @@ $PY skill/scripts/merge.py --inputs s1.mp4 s2.mp4 --output final.mp4
 | `--camera` | `focus` | `focus` (per-element push-in) or `off` |
 | `--camera-zoom` / `--camera-ease` / `--camera-drift` | `1.45` / `450` / `1.04` | zoom cap, easing ms, slow drift |
 | `--no-accents` | – | skip underline/highlight/circle flourishes |
+| `--no-circles` | – | drop only the circle flourish (keep underline / highlight) |
 | `--ink-only` | – | line art only, no colour (ends on the line drawing) |
 | `--margin` | `0.03` | outer margin fraction (was 0.045) |
 | `--no-trim` | – | keep the illustration's blank paper border (default: auto-trim to the artwork bbox) |
@@ -186,6 +187,7 @@ MIT © 2026 HsinPu, Hermes Agent. All code, assets and rendering logic are origi
 
 ## What changed
 
+- **v0.5.2** — `--no-circles` flag: drop circle accents while keeping underline/highlight.
 - **v0.5.1** — `photo2lineart.py`: use unicode-safe `imread_unicode` / `imwrite_unicode`
   (Windows paths with Chinese characters used to fail silently).
 - **v0.5.0** — real people: new `skill/scripts/photo2lineart.py` (licensed photo →

@@ -1,7 +1,7 @@
 ---
 name: sketch-whiteboard
 description: "把 SRT 或主題做成白板手繪動畫：自動分區、預覽台調整、可混旁白與字幕。"
-version: 0.5.1
+version: 0.5.2
 author: HsinPu, Hermes Agent
 license: MIT
 platforms: [windows, macos, linux]
@@ -115,7 +115,7 @@ metadata:
    <ENV_PY> skill/scripts/render.py 圖片.png 同名.annotation.json 成片.mp4 \
        --size 9:16 --long-edge 1280 --fps 30 \
        [--srt 字幕.srt] [--audio 旁白.m4a] [--fill bloom|wipe] [--camera focus|off] \
-       [--no-pen] [--no-accents] [--paper auto] [--ink-only] [--line-pause 0]
+       [--no-pen] [--no-accents] [--no-circles] [--paper auto] [--ink-only] [--line-pause 0]
    ```
    `--ink-only`：只畫線稿、不上色（成片停在線稿）。`--line-pause N`：每個元素線稿畫完後、上色前停 N ms（猜謎／教學節奏）。
    抽查 3 幀：開場（乾淨紙底）、任一中段（未輪到的元素不露線）、結尾（完整圖）與音字同步。**停，等確認。**
