@@ -186,6 +186,8 @@ MIT © 2026 HsinPu, Hermes Agent. All code, assets and rendering logic are origi
 
 ## What changed
 
+- **v0.5.1** — `photo2lineart.py`: use unicode-safe `imread_unicode` / `imwrite_unicode`
+  (Windows paths with Chinese characters used to fail silently).
 - **v0.5.0** — real people: new `skill/scripts/photo2lineart.py` (licensed photo →
   paper + ink lines + flat colour, grabCut cutout, `--box-out` element box) and
   `skill/references/real-people-photos.md` (where to find CC0/CC BY photos, how to

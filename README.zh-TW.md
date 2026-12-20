@@ -155,6 +155,7 @@ MIT © 2026 HsinPu, Hermes Agent。程式、素材與渲染邏輯皆為原創。
 
 ## 版本紀錄
 
+- **v0.5.1** — `photo2lineart.py` 改用支援中文路徑的 `imread_unicode`／`imwrite_unicode`（Windows 中文資料夾原本會默默寫不出檔）。
 - **v0.5.0** — 真實人物：新增 `skill/scripts/photo2lineart.py`（授權照片 → 紙底＋墨線＋淡彩，grabCut 去背、`--box-out` 給元素框）與 `skill/references/real-people-photos.md`（CC0/CC BY 圖源、署名方式、參數表、檢查清單）；SKILL.md 流程改成「真實人物走照片、不走 AI 生圖」。
 - **v0.4.1** — 版面塞更滿：預設自動 trim 到插圖內容 bbox（`--no-trim` 可關）、外距 0.045→0.03、字幕帶改依實際字幕高度計算（不再是固定 20%）、新增 `--zoom`／`--margin`／`--sub-band`；生圖引導改成「構圖緊湊、填滿畫面」（拿掉 generous whitespace）。
 - **v0.4.0** — `merge.py` 新增預設轉場 `flip`（翻頁，450ms）：舊頁以左緣為軸、透視擠壓＋明暗＋頁緣亮線＋投影，露出新的一頁（逐幀合成經 ffmpeg 編碼）；各幕時間軸不變。`slide/fade/wipe/smooth/circle/none` 仍可用。

@@ -27,7 +27,7 @@ import cv2
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from wb_common import parse_size  # noqa: E402
+from wb_common import parse_size, imread_unicode, imwrite_unicode  # noqa: E402
 
 INK_BGR = (46, 46, 46)
 
@@ -76,7 +76,7 @@ def photo_to_lineart(src: str, dst: str, size: str = "9:16", long_edge: int = 12
                      fill: float = 0.45, k: int = 4, block: int = 31, detail: int = 9,
                      outline: int = 4, paper: str = "#F5EBD7", band: float = 0.16,
                      cutout: bool = True, crop: str | None = None) -> dict:
-    img = cv2.imread(src, cv2.IMREAD_COLOR)
+    img = imread_unicode(src)
     if img is None:
         raise SystemExit(f"[err] 讀不到照片：{src}")
     ih, iw = img.shape[:2]
@@ -142,7 +142,8 @@ def photo_to_lineart(src: str, dst: str, size: str = "9:16", long_edge: int = 12
     ln[m] = INK_BGR
 
     Path(dst).parent.mkdir(parents=True, exist_ok=True)
-    cv2.imwrite(dst, canvas)
+    if not imwrite_unicode(dst, canvas):
+        raise SystemExit(f"[err] 寫不出手繪稿：{dst}")
     box = {"schema": "sketch-whiteboard/photo-box/1",
            "canvas": {"width": W, "height": H},
            "box": {"x": int(ox), "y": int(oy), "width": int(nw), "height": int(nh)},
