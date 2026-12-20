@@ -1,7 +1,7 @@
 ---
 name: sketch-whiteboard
 description: "把 SRT 或主題做成白板手繪動畫：自動分區、預覽台調整、可混旁白與字幕。"
-version: 0.1.1
+version: 0.2.0
 author: HsinPu, Hermes Agent
 license: MIT
 platforms: [windows, macos, linux]
@@ -26,6 +26,7 @@ metadata:
 2. **允許遮罩**：元素的可畫範圍 = 自己的 `region` − 後續元素的 `region` − 自己的 `protect`。未開始的元素在成片裡完全不露線。
 3. **每元素兩段**：`ink`（沿骨架筆畫連續落墨，佔 `--ink-ratio`，預設 0.62）→ `color`（`bloom`：距離場讓顏色由墨線往外暈開；`wipe`：由上而下）。全部畫完後停留 `--hold-ms`（預設 650）。
 4. **字卡與遮罩無關**：`direction` / `handPath` 這類座標在 SketchWeave 不需要，筆跡由骨架自動決定。
+5. **鏡頭與點綴（豐富感）**：預設 `--camera focus`——每個元素會有自己的鏡頭（緩動推近到它的框、作畫時再慢推 1.04×、全部畫完拉回全景）；元素可加 `"accent": "underline" | "highlight" | "circle"`，上色後補一筆手繪底線／螢光筆／圈圈。鉛筆會隨筆畫方向傾斜。
 
 ## 視覺規範（生線稿時寫進提示詞）
 
@@ -48,7 +49,8 @@ metadata:
       "subtitle": "猴子山上，小猴子坐在山頂，手裡拿著香蕉。",
       "region": {"x": 0, "y": 107, "width": 727, "height": 605},
       "startMs": 0, "durationMs": 3000,
-      "protect": []
+      "protect": [],
+      "accent": "underline"
     }
   ]
 }
@@ -58,6 +60,7 @@ metadata:
 - `sequence` 從 1 起連續，代表**敘事順序**（場景鋪墊 → 主角/物件 → 動作 → 結果），不是左右順序。
 - `subtitle` 填該元素對應的字幕原文（來自 SRT）。`render.py --srt` 會用它把元素時序對齊到該句字幕（−120ms 起畫）。
 - 重疊時：**後畫的在 `sequence` 後面，它的 `region` 會自動從前面元素的遮罩扣掉**；若前一個元素框太大、會擋到後面的主體，把後面主體的位置填進前一個元素的 `protect`。
+- `accent`（選填）：`underline`（底線）／`highlight`（螢光筆）／`circle`（手繪圈）——上色完後自動補一筆；可用 `accentColor` 指定色碼。想讓畫面更活就挑重點元素加，不要每個都加。
 
 ## 工作流程（每一步做完停下等確認）
 
@@ -80,7 +83,8 @@ metadata:
    ```bash
    <ENV_PY> skill/scripts/render.py 圖片.png 同名.annotation.json 成片.mp4 \
        --size 9:16 --long-edge 1280 --fps 30 \
-       [--srt 字幕.srt] [--audio 旁白.m4a] [--fill bloom|wipe] [--no-pen] [--paper auto]
+       [--srt 字幕.srt] [--audio 旁白.m4a] [--fill bloom|wipe] [--camera focus|off] \
+       [--no-pen] [--no-accents] [--paper auto]
    ```
    抽查 3 幀：開場（乾淨紙底）、任一中段（未輪到的元素不露線）、結尾（完整圖）與音字同步。**停，等確認。**
 6. **多幕合併**（僅多幕）
@@ -106,6 +110,8 @@ python skill/scripts/prepare_env.py          # 建 .venv 並安裝 opencv-python
 - 每個元素結束時，該區 `region` 內的畫面應完整出現；全部結束後至少停留 0.5 秒完整圖。
 - 字幕位置：直式預設底部留 20% 字幕帶；字級預設 `高/34`，句太長會自動縮字（最多 2 行）。
 - 有 `--audio` 時：影片長度 ≥ 音檔長度（`render.py` 會自動把總長拉到音檔長度）。
+- 鏡頭（`--camera focus`）：元素開始前鏡頭要對到該元素（緩動 450ms）；全部畫完要拉回全景並停留 ≥ 0.5 秒；`accent` 在拉回後仍要留在畫面上。
+- 不要對每個元素都加 accent；同一個畫面 1–2 個重點就好。
 
 ## 常見問題
 

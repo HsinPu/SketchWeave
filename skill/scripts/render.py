@@ -44,6 +44,12 @@ def _parse_args(argv=None):
     p.add_argument("--paper", default="auto", help="紙底色：auto 取樣插圖背景 / #RRGGBB")
     p.add_argument("--no-pen", action="store_true", help="不畫鉛筆")
     p.add_argument("--pen-scale", type=float, default=1.0)
+    p.add_argument("--camera", default="focus", choices=["focus", "off"],
+                   help="鏡頭：focus 每個元素推近（預設）/ off 固定全景")
+    p.add_argument("--camera-zoom", type=float, default=1.45, help="推近倍率上限")
+    p.add_argument("--camera-ease", type=int, default=450, help="鏡頭移動緩動毫秒")
+    p.add_argument("--camera-drift", type=float, default=1.04, help="作畫期間的慢推近倍率")
+    p.add_argument("--no-accents", action="store_true", help="不做 highlight/underline/circle 收尾")
     p.add_argument("--srt", default=None, help="SRT 字幕路徑（用於燒錄字幕與對齊時序）")
     p.add_argument("--no-subs", action="store_true", help="有 --srt 但不燒字幕")
     p.add_argument("--sub-pos", default="bottom", choices=["bottom", "top"])
@@ -98,6 +104,9 @@ def main(argv=None) -> int:
         subs=bool(cues) and not args.no_subs, sub_font=args.sub_font,
         sub_scale=args.sub_scale, sub_pos=args.sub_pos, hold_ms=args.hold_ms,
         crf=args.crf, total_ms=total_ms, sync_srt=not args.no_sync,
+        camera=args.camera, camera_zoom_max=args.camera_zoom,
+        camera_ease_ms=args.camera_ease, camera_drift=args.camera_drift,
+        accents=not args.no_accents,
     )
 
     out_path = Path(args.output).resolve()

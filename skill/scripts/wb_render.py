@@ -23,8 +23,8 @@ import cv2
 import numpy as np
 
 from wb_common import (PAPER_HEX, clamp, ease_in_out_sine, ease_out_cubic,
-                       make_paper, rect_xyxy, schedule_elements, scene_total_ms)
-from wb_pen import PenOverlay, build_pen
+                       hex_to_bgr, make_paper, rect_xyxy, schedule_elements, scene_total_ms)
+from wb_pen import PenOverlay, build_pen, build_pen_set
 from wb_strokes import (ink_mask, order_strokes, prepare_strokes, skeletonize,
                         strokes_for_mask, trace_strokes)
 from wb_subs import Cue, SubtitleTrack
@@ -54,6 +54,11 @@ class RenderConfig:
     crf: int = 20
     total_ms: int | None = None
     sync_srt: bool = True
+    camera: str = "focus"            # off | focus（每個元素鏡頭推近）
+    camera_zoom_max: float = 1.45
+    camera_ease_ms: int = 450        # 鏡頭移動的緩動時間
+    camera_drift: float = 1.04       # 作畫期間的緩慢推近
+    accents: bool = True             # 元素附帶的 highlight / underline / circle 收尾
 
 
 def _norm_text(s: str) -> str:
@@ -77,6 +82,27 @@ def artwork_mask(bgr: np.ndarray, bg_bgr: np.ndarray, tol: int = 22) -> np.ndarr
     """非背景像素（線條 + 色塊），背景雜訊不包含在內。"""
     diff = np.abs(bgr.astype(np.int16) - bg_bgr.reshape(1, 1, 3)).sum(axis=2)
     return diff > tol
+
+
+class Camera:
+    """輸出畫面的虛擬鏡頭：以 (cx, cy) 為中心、z 倍縮放（z >= 1，不超出畫布）。"""
+
+    def __init__(self, width: int, height: int):
+        self.W, self.H = width, height
+        self.cx, self.cy, self.z = width / 2.0, height / 2.0, 1.0
+
+    def clamp(self, cx: float, cy: float, z: float) -> tuple[float, float, float]:
+        z = max(1.0, float(z))
+        hw, hh = self.W / (2.0 * z), self.H / (2.0 * z)
+        cx = min(max(cx, hw), self.W - hw) if hw * 2.0 < self.W else self.W / 2.0
+        cy = min(max(cy, hh), self.H - hh) if hh * 2.0 < self.H else self.H / 2.0
+        return cx, cy, z
+
+    def set(self, v: tuple[float, float, float]) -> None:
+        self.cx, self.cy, self.z = self.clamp(*v)
+
+    def view(self) -> tuple[float, float, float]:
+        return (self.cx, self.cy, self.z)
 
 
 class Renderer:
@@ -158,12 +184,22 @@ class Renderer:
             self.track = SubtitleTrack(self.cues, self.W, self.H, font_size,
                                        font_path=cfg.sub_font, pos=cfg.sub_pos)
 
-        # 鉛筆
+        # 鉛筆（含多個傾斜角度）
         self.pen: PenOverlay | None = None
+        self.pens: dict[int, PenOverlay] = {}
         if cfg.pen:
             pen_h = int(round(self.H * 0.27 * max(0.4, cfg.pen_scale)))
-            bgra, anchor = build_pen(pen_h)
-            self.pen = PenOverlay(bgra, anchor)
+            for ang, (bgra, anchor) in build_pen_set(pen_h).items():
+                self.pens[ang] = PenOverlay(bgra, anchor)
+            self.pen = self.pens.get(0)
+
+        # 鏡頭與作畫節奏狀態
+        self.cam = Camera(self.W, self.H)
+        self.zoom_mult = 1.0
+        self._el_frames = 0
+        self._el_total = 0
+        self._cam_ease: dict | None = None
+        self._accents: list[tuple[np.ndarray, np.ndarray, float]] = []
 
         # 執行期狀態
         self.canvas = self.paper.copy()
@@ -224,22 +260,107 @@ class Renderer:
         return m
 
     # ── 寫幀 ────────────────────────────────────────────────────
-    def _write(self, pen_xy: tuple[float, float] | None) -> None:
+    def _write(self, pen_xy: tuple[float, float] | None, tilt: int = 0,
+               pen_opacity: float = 1.0) -> None:
         assert self.writer is not None
-        need_copy = self.track is not None or (self.pen is not None and pen_xy is not None)
-        frame = self.canvas.copy() if need_copy else self.canvas
+        if self._cam_ease is not None:
+            e = self._cam_ease
+            e["i"] += 1
+            t = ease_in_out_sine(e["i"] / e["n"])
+            self.cam.set((e["v0"][0] + (e["v1"][0] - e["v0"][0]) * t,
+                          e["v0"][1] + (e["v1"][1] - e["v0"][1]) * t,
+                          e["v0"][2] + (e["v1"][2] - e["v0"][2]) * t))
+            if e["i"] >= e["n"]:
+                self._cam_ease = None
+        z = self.cam.z * self.zoom_mult
+        cx, cy, _ = self.cam.clamp(self.cam.cx, self.cam.cy, z)
+        zoomed = abs(z - 1.0) > 1e-4 or abs(cx - self.W / 2.0) > 0.5 or abs(cy - self.H / 2.0) > 0.5
+        has_pen = pen_xy is not None and bool(self.pens)
+        if zoomed:
+            M = np.array([[z, 0.0, self.W / 2.0 - z * cx],
+                          [0.0, z, self.H / 2.0 - z * cy]], np.float32)
+            frame = cv2.warpAffine(self.canvas, M, (self.W, self.H),
+                                   flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+        elif self.track is not None or has_pen:
+            frame = self.canvas.copy()
+        else:
+            frame = self.canvas
         if self.track is not None:
             self.track.paint(frame, int(round(self.cur_ms)))
-        if self.pen is not None and pen_xy is not None:
-            self.pen.stamp(frame, pen_xy[0], pen_xy[1])
+        if has_pen:
+            sx = self.W / 2.0 + (pen_xy[0] - cx) * z
+            sy = self.H / 2.0 + (pen_xy[1] - cy) * z
+            pen = self.pens.get(int(tilt)) or self.pen
+            if pen is not None:
+                pen.stamp(frame, sx, sy, opacity=pen_opacity)
         self.writer.write(frame)
         self.cur_ms += 1000.0 / self.cfg.fps
 
-    def _fill_static(self, until_ms: float) -> None:
+    def _start_cam_ease(self, target: tuple[float, float, float], frames: int) -> None:
+        self._cam_ease = {"v0": self.cam.view(), "v1": target, "n": max(1, int(frames)), "i": 0}
+
+    def _fill_static(self, until_ms: float,
+                     cam_target: tuple[float, float, float] | None = None,
+                     ease_first: bool = False) -> None:
         msf = 1000.0 / self.cfg.fps
-        n = int(round((until_ms - self.cur_ms) / msf))
-        for _ in range(max(0, n)):
+        total = max(0, int(round((until_ms - self.cur_ms) / msf)))
+        self.zoom_mult = 1.0
+        if cam_target is not None and self.cfg.camera == "focus":
+            ease_n = max(1, int(round(self.cfg.camera_ease_ms / msf)))
+            if total >= ease_n:
+                if ease_first:
+                    self._start_cam_ease(cam_target, ease_n)
+                    for _ in range(ease_n):
+                        self._write(None)
+                    for _ in range(total - ease_n):
+                        self._write(None)
+                else:
+                    for _ in range(total - ease_n):
+                        self._write(None)
+                    self._start_cam_ease(cam_target, ease_n)
+                    for _ in range(ease_n):
+                        self._write(None)
+            else:
+                # 靜止時間不夠 → 緩動延續到元素開頭幾幀
+                self._start_cam_ease(cam_target, ease_n)
+                for _ in range(total):
+                    self._write(None)
+            return
+        for _ in range(total):
             self._write(None)
+
+    # ── 鏡頭 / 筆觸動態 ──────────────────────────────────────────
+    def _view_for(self, el: dict) -> tuple[float, float, float]:
+        """把某個元素的 region 框成鏡頭目標（推近到不超過 camera_zoom_max）。"""
+        x0, y0, x1, y1 = self._to_canvas_rect(el["region"])
+        x0, x1 = float(clamp(x0, 0, self.W)), float(clamp(x1, 0, self.W))
+        y0, y1 = float(clamp(y0, 0, self.H)), float(clamp(y1, 0, self.H))
+        w = max(16.0, x1 - x0)
+        h = max(16.0, y1 - y0)
+        pad = 0.16
+        z = min(self.W / (w * (1.0 + 2.0 * pad)), self.H / (h * (1.0 + 2.0 * pad)))
+        z = max(1.0, min(self.cfg.camera_zoom_max, z))
+        return self.cam.clamp((x0 + x1) / 2.0, (y0 + y1) / 2.0, z)
+
+    def _tick_zoom(self) -> None:
+        if self._el_total > 0:
+            self._el_frames = min(self._el_total, self._el_frames + 1)
+            p = self._el_frames / float(self._el_total)
+            self.zoom_mult = 1.0 + (self.cfg.camera_drift - 1.0) * p
+
+    def _tilt_at(self, samples: list, cur: int) -> int:
+        """依筆尖前進方向（右正左負）選一個鉛筆傾斜角。"""
+        if cur <= 1 or not self.pens:
+            return 0
+        a = samples[max(0, cur - 4)]
+        b = samples[cur]
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        if abs(dx) < 1e-3 and abs(dy) < 1e-3:
+            return 0
+        k = dx / (abs(dx) + abs(dy))
+        tilt = int(round(k * 2.0)) * 12
+        tilt = max(-24, min(24, tilt))
+        return tilt if tilt in self.pens else 0
 
     # ── 元素計畫 ────────────────────────────────────────────────
     def _build_plan(self, allowed: np.ndarray) -> dict:
@@ -293,7 +414,8 @@ class Renderer:
                     seg(a, b)
                 cur += 1
             self._apply_ink(allowed)
-            self._write((samples[cur][0], samples[cur][1]))
+            self._tick_zoom()
+            self._write((samples[cur][0], samples[cur][1]), tilt=self._tilt_at(samples, cur))
 
     # ── 上色段 ──────────────────────────────────────────────────
     def _draw_color(self, plan: dict, frames: int, allowed: np.ndarray) -> None:
@@ -324,6 +446,7 @@ class Renderer:
                     pen_xy = (tx, ty) if pen_xy is None else (
                         pen_xy[0] + (tx - pen_xy[0]) * 0.45,
                         pen_xy[1] + (ty - pen_xy[1]) * 0.45)
+                self._tick_zoom()
                 self._write(pen_xy)
         else:
             # bloom：由墨線往外暈開（距離場 + 噪聲）
@@ -341,12 +464,108 @@ class Renderer:
                     pen_xy = (tx, ty) if pen_xy is None else (
                         pen_xy[0] + (tx - pen_xy[0]) * 0.45,
                         pen_xy[1] + (ty - pen_xy[1]) * 0.45)
+                self._tick_zoom()
                 self._write(pen_xy)
 
         rest = zone & ~self.revealed
         if rest.any():
             self.canvas[rest] = self.final[rest]
             self.revealed |= rest
+
+    # ── 收尾點綴（highlight / underline / circle）─────────────────
+    ACCENT_COLORS = {"highlight": "#FFD24A", "underline": "#E2574C", "circle": "#2563EB"}
+
+    def _blend_mask(self, base: np.ndarray, mask: np.ndarray, bgr: np.ndarray,
+                    alpha: float) -> None:
+        a = (mask.astype(np.float32) * (alpha / 255.0))[..., None]
+        f = base.astype(np.float32) * (1.0 - a) + bgr.reshape(1, 1, 3) * a
+        self.canvas[:] = np.clip(f, 0, 255).astype(np.uint8)
+
+    def _art_bbox(self, el: dict) -> tuple[int, int, int, int]:
+        """元素 region 內「實際畫面像素」的邊界框（沒有畫面像素就退回 region）。"""
+        x0, y0, x1, y1 = self._to_canvas_rect(el["region"])
+        x0, x1 = int(clamp(x0, 0, self.W)), int(clamp(x1, 0, self.W))
+        y0, y1 = int(clamp(y0, 0, self.H)), int(clamp(y1, 0, self.H))
+        sub = self.art[y0:y1, x0:x1]
+        ys, xs = np.where(sub)
+        if xs.size == 0:
+            return x0, y0, x1, y1
+        return (x0 + int(xs.min()), y0 + int(ys.min()),
+                x0 + int(xs.max()) + 1, y0 + int(ys.max()) + 1)
+
+    def _draw_accent(self, el: dict, frames: int) -> None:
+        kind = str(el.get("accent") or "").strip().lower()
+        if kind not in self.ACCENT_COLORS or frames <= 0:
+            return
+        x0, y0, x1, y1 = self._art_bbox(el)
+        if x1 - x0 < 10 or y1 - y0 < 10:
+            return
+        bgr = np.array(hex_to_bgr(el.get("accentColor") or self.ACCENT_COLORS[kind]),
+                       dtype=np.float32)
+        base = self.canvas.copy()
+        mask = np.zeros((self.H, self.W), np.uint8)
+        rng = np.random.default_rng(2024 + x0 + y0)
+        thick = max(4, int(round(self.H / 110.0)))
+
+        if kind == "highlight":
+            yc = int((y0 + y1) / 2)
+            half = int(max(8, min((y1 - y0) * 0.20, self.H * 0.045)))
+            xa, xb = x0 + 2, x1 - 2
+            prev = xa
+            for f in range(frames):
+                p = ease_in_out_sine((f + 1) / frames)
+                xe = int(round(xa + (xb - xa) * p))
+                cv2.line(mask, (prev, yc), (xe, yc), 255, thickness=half * 2, lineType=cv2.LINE_AA)
+                cv2.circle(mask, (xe, yc), half, 255, -1, lineType=cv2.LINE_AA)
+                prev = xe
+                self._blend_mask(base, mask, bgr, 0.40)
+                self._tick_zoom()
+                self._write((float(xe), float(yc)))
+            self._accents.append((mask.copy(), bgr, 0.40))
+            return
+
+        if kind == "underline":
+            yb = float(min(self.H - 6, y1 + max(6, int((y1 - y0) * 0.045))))
+            xs = np.linspace(x0, x1, 48)
+            wob = np.cumsum(rng.normal(0.0, 0.8, len(xs)))
+            wob -= wob.mean()
+            ys = np.clip(yb + wob, 0, self.H - 2)
+            pts = list(zip(xs, ys))
+            prev = 0
+            for f in range(frames):
+                p = ease_in_out_sine((f + 1) / frames)
+                k = int(round(p * (len(pts) - 1)))
+                for i in range(prev, k):
+                    cv2.line(mask, (int(pts[i][0]), int(pts[i][1])),
+                             (int(pts[i + 1][0]), int(pts[i + 1][1])), 255,
+                             thickness=thick, lineType=cv2.LINE_AA)
+                prev = k
+                self._blend_mask(base, mask, bgr, 0.92)
+                self._tick_zoom()
+                self._write((float(pts[k][0]), float(pts[k][1])))
+            self._accents.append((mask.copy(), bgr, 0.92))
+            return
+
+        # circle：手繪圈，繞一圈再多 6%
+        cx_, cy_ = (x0 + x1) / 2.0, (y0 + y1) / 2.0
+        rx, ry = (x1 - x0) * 0.58, (y1 - y0) * 0.58
+        th = np.linspace(-0.5, 2.0 * math.pi * 1.06, 72)
+        jit = 1.0 + 0.045 * np.sin(th * 3.0 + 1.3)
+        pts = [(cx_ + rx * j * math.cos(t), cy_ + ry * j * math.sin(t) + 0.015 * ry * math.sin(t * 2.0))
+               for t, j in zip(th, jit)]
+        prev = 0
+        for f in range(frames):
+            p = ease_in_out_sine((f + 1) / frames)
+            k = int(round(p * (len(pts) - 1)))
+            for i in range(prev, k):
+                cv2.line(mask, (int(pts[i][0]), int(pts[i][1])),
+                         (int(pts[i + 1][0]), int(pts[i + 1][1])), 255,
+                         thickness=max(4, thick - 2), lineType=cv2.LINE_AA)
+            prev = k
+            self._blend_mask(base, mask, bgr, 0.80)
+            self._tick_zoom()
+            self._write((float(pts[k][0]), float(pts[k][1])))
+        self._accents.append((mask.copy(), bgr, 0.80))
 
     # ── 主流程 ──────────────────────────────────────────────────
     def render(self, raw_path: str | Path) -> dict:
@@ -364,16 +583,30 @@ class Renderer:
             for idx, el in enumerate(self.elements):
                 start = int(el["startMs"])
                 dur = int(el["durationMs"])
-                self._fill_static(start)
                 allowed = self._allowed_mask(el, self.elements[idx + 1:])
+                target = self._view_for(el) if cfg.camera == "focus" else None
+                self._fill_static(start, cam_target=target)
                 plan = self._build_plan(allowed)
-                ink_frames = max(1, int(round(dur * cfg.ink_ratio * cfg.fps / 1000.0)))
-                color_frames = max(1, int(round(dur * (1.0 - cfg.ink_ratio) * cfg.fps / 1000.0)))
+                total_frames = max(2, int(round(dur * cfg.fps / 1000.0)))
+                accent_frames = 0
+                if cfg.accents and el.get("accent"):
+                    accent_frames = min(total_frames // 3, max(2, int(round(0.32 * cfg.fps))))
+                ink_frames = max(1, min(total_frames - accent_frames - 1,
+                                        int(round(dur * cfg.ink_ratio * cfg.fps / 1000.0))))
+                color_frames = max(1, total_frames - accent_frames - ink_frames)
+                self._el_frames = 0
+                self._el_total = ink_frames + color_frames + accent_frames
+                self.zoom_mult = 1.0
                 self._draw_ink(plan, ink_frames, allowed)
                 self._draw_color(plan, color_frames, allowed)
+                if accent_frames:
+                    self._draw_accent(el, accent_frames)
             self.canvas[:] = self.final
+            for _m, _b, _al in self._accents:
+                self._blend_mask(self.canvas, _m, _b, _al)
+            self.zoom_mult = 1.0
             end_ms = max(float(self.total_ms), self.cur_ms + self.cfg.hold_ms)
-            self._fill_static(end_ms)
+            self._fill_static(end_ms, cam_target=(self.W / 2.0, self.H / 2.0, 1.0), ease_first=True)
         finally:
             self.writer.release()
             self.writer = None

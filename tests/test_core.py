@@ -156,6 +156,30 @@ class TestRenderer(unittest.TestCase):
         r = Renderer(img, make_test_ann(), cfg)
         self.assertEqual(r.paper_hex, "#F5ECD7")  # BGR(215,236,245) → RGB F5ECD7
 
+    def test_camera_view_zooms_small_region(self):
+        img = make_test_image()
+        cfg = RenderConfig(out_w=280, out_h=160, fps=10)
+        r = Renderer(img, make_test_ann(), cfg)
+        v = r._view_for(r.elements[0])
+        self.assertGreater(v[2], 1.0)
+        cfg2 = RenderConfig(out_w=280, out_h=160, fps=10, camera="off")
+        r2 = Renderer(img, make_test_ann(), cfg2)
+        self.assertEqual(r2.cam.view(), (140.0, 80.0, 1.0))
+
+    def test_render_with_accents(self):
+        img = make_test_image()
+        ann = make_test_ann()
+        ann["elements"][0]["accent"] = "underline"
+        ann["elements"][1]["accent"] = "highlight"
+        cfg = RenderConfig(out_w=280, out_h=160, fps=10, pen=False, hold_ms=200)
+        r = Renderer(img, ann, cfg)
+        with tempfile.TemporaryDirectory() as td:
+            raw = Path(td) / "raw.mp4"
+            stats = r.render(raw)
+            self.assertTrue(raw.exists())
+            self.assertGreaterEqual(stats["frames_rendered"], 12)
+            self.assertEqual(len(r._accents), 2)
+
     def test_render_smoke(self):
         img = make_test_image()
         ann = make_test_ann()

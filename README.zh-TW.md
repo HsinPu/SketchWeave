@@ -18,9 +18,11 @@ SRT ──▶ 分鏡 ──▶ 線稿 PNG ──▶ 自動分區 ──▶ 預�
 - **直式優先**：9:16（720×1280 / 1080×1920）是一等公民——插圖自動 fit 進紙張舞台，底部保留字幕帶。
 - **自備旁白＋字幕**：`--audio voice.m4a --srt subs.srt`；字幕還會**驅動時序**（元素的 `subtitle` 對到字幕句 → 自動對齊該句，−120ms 起畫）。**skill 不生成配音**，只把現成音檔混進成片（不給 `--audio` 也能單獨燒字幕）。
 - **暈染上色**：顏色以帶噪聲的距離場從墨線往外擴散（`--fill bloom`），或由上而下擦過（`--fill wipe`）。
-- **程式化鉛筆**：筆尖素材由程式生成（沒有真人手照片、沒有品牌字樣、不夾帶圖片檔）。
+- **程式化鉛筆**：筆尖素材由程式生成（沒有真人手照片、沒有品牌字樣、不夾帶圖片檔），並會隨筆畫方向傾斜。
+- **鏡頭推近**：每個元素有自己的鏡頭——緩動推到元素的框（`--camera-zoom` 上限 1.45）、作畫時慢慢再推近、結尾拉回全景（`--camera off` 可關）。
+- **收尾點綴**：元素加 `"accent": "underline" | "highlight" | "circle"`，上色後補一筆手繪底線／螢光筆／圈圈（`--no-accents` 可關）。
 - **自己的渲染器**：骨架化、筆畫追蹤、筆畫排序（最近端點貪婪＋可反轉）、遮罩不變量、H.264/PyAV、ffmpeg 混音。
-- **有測試**：`python -m unittest discover -s tests`（13 個測試：SRT、schema、遮罩不變量、渲染冒煙、自動分區）。
+- **有測試**：`python -m unittest discover -s tests`（15 個測試：SRT、schema、遮罩不變量、鏡頭、點綴、渲染冒煙、自動分區）。
 
 本 repo 是獨立、原創的實作：自動分區、直式、字幕音軌、暈染上色都在同一條流程裡。
 
@@ -116,6 +118,7 @@ $PY skill/scripts/merge.py --inputs s1.mp4 s2.mp4 --output final.mp4
 - `--fill bloom|wipe`（預設 bloom：由墨線暈開；wipe：由上而下）
 - `--paper auto`（預設取樣插圖四角背景色）或 `#RRGGBB`
 - `--no-pen`、`--pen-scale 1.0`
+- `--camera focus|off`（預設 focus）、`--camera-zoom 1.45`、`--camera-ease 450`、`--camera-drift 1.04`、`--no-accents`
 - `--srt`、`--no-subs`、`--sub-pos bottom|top`、`--sub-scale 1.0`、`--sub-font`
 - `--audio`（總長自動對齊音檔）、`--crf 20`
 
@@ -131,5 +134,6 @@ MIT © 2026 HsinPu, Hermes Agent。程式、素材與渲染邏輯皆為原創。
 
 ## 版本紀錄
 
+- **v0.2.0** — 效果更豐富：每元素鏡頭推近（`--camera focus`）、鉛筆隨方向傾斜、元素收尾點綴（`"accent": "underline" | "highlight" | "circle"`）。
 - **v0.1.1** — 文件：寫清楚旁白是自備音檔（skill 只混音，不生成配音）。
 - **v0.1.0** — 首發：渲染器、自動分區、SRT 分鏡、預覽台、字幕＋音軌、多幕合併、測試。

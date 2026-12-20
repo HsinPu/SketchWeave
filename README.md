@@ -29,11 +29,16 @@ SRT ──▶ storyboard ──▶ line-art PNG ──▶ auto regions ──▶
 - **Bloom colouring** — colour expands from the ink via a noisy distance field
   (`--fill bloom`), or sweeps top-to-bottom (`--fill wipe`).
 - **Procedural pencil** — the tip asset is generated in code (no photo hand, no
-  brand marks, no bundled image).
+  brand marks, no bundled image) and tilts with the stroke direction.
+- **Camera focus** — each element gets its own push-in: the camera eases to the
+  element's box (`--camera-zoom 1.45` max), drifts slightly while drawing, and
+  pulls back to the full frame for the final hold (`--camera off` to disable).
+- **Accents** — add `"accent": "underline" | "highlight" | "circle"` to an element
+  and a hand-drawn flourish is added after its colour (`--no-accents` to disable).
 - **Own renderer** — skeletonisation, stroke tracing, stroke ordering (greedy
   nearest-endpoint with reversal), mask invariants, H.264/PyAV, ffmpeg mux.
-- **Tests** — `python -m unittest discover -s tests` (13 tests: SRT, schema,
-  masking invariant, render smoke, auto-region).
+- **Tests** — `python -m unittest discover -s tests` (15 tests: SRT, schema,
+  masking invariant, camera, accents, render smoke, auto-region).
 
 The pipeline is self-contained and original: auto regions, vertical layout,
 subtitles/audio and bloom fill live in one skill.
@@ -135,6 +140,9 @@ $PY skill/scripts/merge.py --inputs s1.mp4 s2.mp4 --output final.mp4
 | `--fill` | `bloom` | `bloom` (distance field from ink) or `wipe` (top→bottom) |
 | `--paper` | `auto` | `auto` samples the illustration's corner colour |
 | `--no-pen` / `--pen-scale` | – | pencil overlay |
+| `--camera` | `focus` | `focus` (per-element push-in) or `off` |
+| `--camera-zoom` / `--camera-ease` / `--camera-drift` | `1.45` / `450` / `1.04` | zoom cap, easing ms, slow drift |
+| `--no-accents` | – | skip underline/highlight/circle flourishes |
 | `--srt` / `--no-subs` / `--sub-pos` / `--sub-scale` | – | subtitles |
 | `--audio` | – | narration file; runtime lengthens to the audio |
 | `--crf` | `20` | H.264 quality |
@@ -151,6 +159,8 @@ MIT © 2026 HsinPu, Hermes Agent. All code, assets and rendering logic are origi
 
 ## What changed
 
+- **v0.2.0** — richer look: per-element camera push-in (`--camera focus`), pen tilt,
+  and optional accent flourishes (`"accent": "underline" | "highlight" | "circle"`).
 - **v0.1.1** — docs: clarify narration is bring-your-own (the skill muxes an audio
   file, it does not generate voice-over).
 - **v0.1.0** — first release: renderer, auto regions, SRT planner, preview console,
