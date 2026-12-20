@@ -140,15 +140,15 @@ class TestAutoRegion(unittest.TestCase):
 class TestRenderer(unittest.TestCase):
     def test_mask_invariant(self):
         img = make_test_image()
-        cfg = RenderConfig(out_w=280, out_h=160, fps=10)
+        cfg = RenderConfig(out_w=280, out_h=160, fps=10, trim=False)
         r = Renderer(img, make_test_ann(), cfg)
         e1, e2 = r.elements
         allowed = r._allowed_mask(e1, [e2])
         x0, y0, x1, y1 = r._to_canvas_rect(e2["region"])
-        self.assertFalse(bool(allowed[y0:y1, x0:x1].any()))
+        self.assertFalse(bool(allowed[max(0, y0):y1, max(0, x0):x1].any()))
         # 自己的區域裡要有可畫像素
         ax0, ay0, ax1, ay1 = r._to_canvas_rect(e1["region"])
-        self.assertTrue(bool(allowed[ay0:ay1, ax0:ax1].any()))
+        self.assertTrue(bool(allowed[max(0, ay0):ay1, max(0, ax0):ax1].any()))
 
     def test_paper_is_sampled_from_image(self):
         img = make_test_image()
@@ -158,11 +158,11 @@ class TestRenderer(unittest.TestCase):
 
     def test_camera_view_zooms_small_region(self):
         img = make_test_image()
-        cfg = RenderConfig(out_w=280, out_h=160, fps=10)
+        cfg = RenderConfig(out_w=280, out_h=160, fps=10, trim=False)
         r = Renderer(img, make_test_ann(), cfg)
         v = r._view_for(r.elements[0])
         self.assertGreater(v[2], 1.0)
-        cfg2 = RenderConfig(out_w=280, out_h=160, fps=10, camera="off")
+        cfg2 = RenderConfig(out_w=280, out_h=160, fps=10, camera="off", trim=False)
         r2 = Renderer(img, make_test_ann(), cfg2)
         self.assertEqual(r2.cam.view(), (140.0, 80.0, 1.0))
 

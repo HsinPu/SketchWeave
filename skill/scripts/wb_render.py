@@ -13,6 +13,7 @@
 """
 from __future__ import annotations
 
+import copy
 import math
 import shutil
 import subprocess
@@ -46,8 +47,10 @@ class RenderConfig:
     sub_font: str | None = None
     sub_scale: float = 1.0
     sub_pos: str = "bottom"          # bottom | top
-    margin: float = 0.045
+    margin: float = 0.03
     sub_band: float = 0.20
+    trim: bool = True
+    zoom: float = 1.0
     hold_ms: int = 650
     lead_ms: int = 0
     gap_ms: int = 120
@@ -124,6 +127,48 @@ class Renderer:
         self.ann_sx = iw / max(1, cw)
         self.ann_sy = ih / max(1, ch)
 
+        # ── 裁掉插圖四周的空白紙邊（把主體放大、塞更滿）──
+        if cfg.trim:
+            bg0 = sample_background(image_bgr)
+            art0 = artwork_mask(image_bgr, bg0, cfg.bg_tol)
+            n_lab, lab, stats, _ = cv2.connectedComponentsWithStats(art0.astype(np.uint8), 8)
+            if n_lab > 1:                     # 濾掉零星雜點，只留真的有東西的連通塊
+                keep = np.zeros(n_lab, bool)
+                keep[1:] = stats[1:, cv2.CC_STAT_AREA] >= max(16, int(art0.size * 0.00006))
+                art0 = keep[lab]
+            ys0, xs0 = np.where(art0)
+            if len(xs0):
+                pad = int(round(0.015 * max(iw, ih)))
+                cx0, cy0 = max(0, int(xs0.min()) - pad), max(0, int(ys0.min()) - pad)
+                cx1, cy1 = min(iw, int(xs0.max()) + 1 + pad), min(ih, int(ys0.max()) + 1 + pad)
+                if (cx1 - cx0) < iw or (cy1 - cy0) < ih:
+                    ann = copy.deepcopy(ann)
+                    ox, oy = cx0 / self.ann_sx, cy0 / self.ann_sy
+                    for e in ann.get("elements", []):
+                        r = e.get("region") or {}
+                        if r:
+                            r["x"] = int(round(r.get("x", 0) - ox))
+                            r["y"] = int(round(r.get("y", 0) - oy))
+                        for q in (e.get("protect") or []):
+                            q["x"] = int(round(q["x"] - ox))
+                            q["y"] = int(round(q["y"] - oy))
+                    cvn = ann.setdefault("canvas", {})
+                    cvn["width"] = int(round((cx1 - cx0) / self.ann_sx))
+                    cvn["height"] = int(round((cy1 - cy0) / self.ann_sy))
+                    image_bgr = image_bgr[cy0:cy1, cx0:cx1]
+                    iw, ih = image_bgr.shape[1], image_bgr.shape[0]
+                    self.ann = ann
+                    self.ann_sx = iw / max(1, cvn["width"])
+                    self.ann_sy = ih / max(1, cvn["height"])
+                    self.img_w, self.img_h = iw, ih
+
+        # ── 字幕（先建，才知道要留多少字幕帶）──
+        self.track: SubtitleTrack | None = None
+        if cfg.subs and self.cues:
+            font_size = int(round(self.H / 34.0 * max(0.4, cfg.sub_scale)))
+            self.track = SubtitleTrack(self.cues, self.W, self.H, font_size,
+                                       font_path=cfg.sub_font, pos=cfg.sub_pos)
+
         # ── 排程 ──
         els = schedule_elements(ann, gap_ms=cfg.gap_ms, lead_ms=cfg.lead_ms,
                                 hold_ms=cfg.hold_ms, total_ms=cfg.total_ms)
@@ -138,10 +183,20 @@ class Renderer:
 
         # ── 舞台（把原圖 contain 進可用區域）──
         top = cfg.margin * self.H
-        bottom = (cfg.sub_band * self.H) if cfg.subs else cfg.margin * self.H
+        if self.track is not None:               # 字幕帶 = 最高的字幕塊 + 底部間距 + 小緩衝
+            band_h = 0
+            for c in self.cues:
+                band_h = max(band_h, int(self.track._bake(c.text)[0].shape[0]))
+            bottom = float(min(0.42 * self.H, band_h + self.track.margin + 0.018 * self.H))
+        elif cfg.subs:
+            bottom = cfg.sub_band * self.H
+        else:
+            bottom = cfg.margin * self.H
         uw = self.W * (1.0 - 2.0 * cfg.margin)
         uh = self.H - top - bottom
         s = min(uw / iw, uh / ih)
+        if cfg.zoom and cfg.zoom != 1.0:         # 額外放大（可吃一點邊，置中）
+            s = min(s * max(0.3, cfg.zoom), self.W / iw, self.H / ih)
         sw, sh = max(2, int(round(iw * s))), max(2, int(round(ih * s)))
         self.scale = s
         self.x0 = int(round((self.W - sw) / 2.0))
@@ -158,16 +213,24 @@ class Renderer:
         self.paper = make_paper(self.W, self.H, paper_hex, grain=cfg.grain)
         self.paper_hex = paper_hex
 
-        art = artwork_mask(resized, self.bg_bgr, cfg.bg_tol)
+        # 貼進畫布（舞台可超出畫布：只取可見交集，zoom 才不會爆）
+        art_full = artwork_mask(resized, self.bg_bgr, cfg.bg_tol)
+        ink_full = ink_mask(resized) & art_full
         self.art = np.zeros((self.H, self.W), bool)
-        self.art[self.y0:self.y0 + sh, self.x0:self.x0 + sw] = art
+        self.ink = np.zeros((self.H, self.W), bool)
         self.final = self.paper.copy()
-        slot = self.final[self.y0:self.y0 + sh, self.x0:self.x0 + sw]
-        slot[art] = resized[art]
+        vx0, vy0 = max(0, self.x0), max(0, self.y0)
+        vx1, vy1 = min(self.W, self.x0 + sw), min(self.H, self.y0 + sh)
+        if vx1 > vx0 and vy1 > vy0:
+            sx0, sy0 = vx0 - self.x0, vy0 - self.y0
+            sx1, sy1 = sx0 + (vx1 - vx0), sy0 + (vy1 - vy0)
+            a_vis = art_full[sy0:sy1, sx0:sx1]
+            self.art[vy0:vy1, vx0:vx1] = a_vis
+            self.ink[vy0:vy1, vx0:vx1] = ink_full[sy0:sy1, sx0:sx1]
+            slot = self.final[vy0:vy1, vx0:vx1]
+            slot[a_vis] = resized[sy0:sy1, sx0:sx1][a_vis]
 
         # ── 墨線、骨架、筆畫 ──
-        self.ink = np.zeros((self.H, self.W), bool)
-        self.ink[self.y0:self.y0 + sh, self.x0:self.x0 + sw] = ink_mask(resized) & art
         # 線稿版最終畫面（只有墨線像素）
         self.final_ink = self.paper.copy()
         self.final_ink[self.ink] = self.final[self.ink]
@@ -181,13 +244,6 @@ class Renderer:
         n = cv2.resize(n, (self.W, self.H), interpolation=cv2.INTER_CUBIC)
         lo, hi = float(n.min()), float(n.max())
         self.noise = (n - lo) / max(1e-6, hi - lo)
-
-        # 字幕
-        self.track: SubtitleTrack | None = None
-        if cfg.subs and self.cues:
-            font_size = int(round(self.H / 34.0 * max(0.4, cfg.sub_scale)))
-            self.track = SubtitleTrack(self.cues, self.W, self.H, font_size,
-                                       font_path=cfg.sub_font, pos=cfg.sub_pos)
 
         # 鉛筆（含多個傾斜角度）
         self.pen: PenOverlay | None = None

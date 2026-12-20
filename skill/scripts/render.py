@@ -53,6 +53,10 @@ def _parse_args(argv=None):
     p.add_argument("--ink-only", action="store_true", help="只畫線稿、不上色（成片停在線稿）")
     p.add_argument("--line-pause", type=int, default=0,
                    help="每個元素線稿畫完後、上色前停頓 N ms（猜謎／教學節奏）")
+    p.add_argument("--no-trim", action="store_true", help="不要自動裁掉插圖四周的空白紙邊")
+    p.add_argument("--zoom", type=float, default=1.0, help="舞台再放大倍率（>1 可吃一點邊，預設 1.0）")
+    p.add_argument("--margin", type=float, default=0.03, help="左右／上方留白比例（預設 0.03）")
+    p.add_argument("--sub-band", type=float, default=0.20, help="沒有字幕 cue 時預留的底部字幕帶比例")
     p.add_argument("--srt", default=None, help="SRT 字幕路徑（用於燒錄字幕與對齊時序）")
     p.add_argument("--no-subs", action="store_true", help="有 --srt 但不燒字幕")
     p.add_argument("--sub-pos", default="bottom", choices=["bottom", "top"])
@@ -111,6 +115,7 @@ def main(argv=None) -> int:
         camera_ease_ms=args.camera_ease, camera_drift=args.camera_drift,
         accents=not args.no_accents,
         ink_only=args.ink_only, line_pause_ms=args.line_pause,
+        trim=not args.no_trim, zoom=args.zoom, margin=args.margin, sub_band=args.sub_band,
     )
 
     out_path = Path(args.output).resolve()

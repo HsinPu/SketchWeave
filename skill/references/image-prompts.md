@@ -21,7 +21,7 @@ SketchWeave 只會把圖畫出來，**圖的美術決定成片**。這份文件�
 
 - 一幕 **2–4 個元素**，每個元素都要有「動作或表情」，不要只是一個名詞。
 - 元素之間要**分開**（後面 autoregion 才切得開）；彼此重疊的主體請改構圖，別硬塞。
-- 只畫这一幕要講的東西，不要背景故事。
+- 只畫這一幕要講的東西，不要背景故事。
 
 ## 2. 選風格 preset（挑一個，整支影片用同一個）
 
@@ -30,10 +30,11 @@ SketchWeave 只會把圖畫出來，**圖的美術決定成片**。這份文件�
 ```text
 Hand-drawn whiteboard explainer illustration, bold dark charcoal marker outlines with confident
 uniform line weight, flat muted color fills, on warm cream paper. <SCENE: 每個元素一句，含位置與動作>.
-Small decorative details: tiny stars, dashes, a soft ground line. Limited palette: charcoal, cream,
-coral red, mustard yellow, teal. Flat 2D editorial doodle, generous whitespace,
-<vertical|horizontal> composition. No text, no letters, no numbers, no labels, no watermark,
-no 3D, no gradients, no photorealism.
+COMPACT composition that fills the whole frame edge to edge (only small margins; subjects span
+nearly the full width). Small decorative details: tiny stars, dashes, a soft ground line.
+Limited palette: charcoal, cream, coral red, mustard yellow, teal. Flat 2D editorial doodle,
+clean background, <vertical|horizontal> composition. No text, no letters, no numbers, no labels,
+no watermark, no 3D, no gradients, no photorealism.
 ```
 
 **B. 水墨＋淡彩（漂亮但要有心理準備：大色塊會讓上色段變慢）**
@@ -55,10 +56,15 @@ no watermark, no 3D, no photorealism.
 
 ```text
 <風格句>  One rich little scene: <元素 1 描述>, <元素 2 描述>, and <元素 3 描述>.
+COMPACT composition that fills the whole frame edge to edge (subjects span nearly the full width;
+a clear gap of plain paper between the clusters, about 1/4 of the frame — no big empty borders).
 Small decorative details: <2–3 個小裝飾>. Limited palette: charcoal, cream, coral red, mustard yellow, teal.
-Flat 2D editorial doodle, generous whitespace, vertical composition.
+Flat 2D editorial doodle, clean background, vertical composition.
 No text, no letters, no numbers, no labels, no watermark, no 3D, no gradients, no photorealism.
 ```
+
+要點：**不要寫 `generous whitespace` 或 `big empty space`**——模型會把主體畫得很小、四周留一大片紙，成片就一堆空白。
+改成 `COMPACT ... fills the whole frame`、`subjects span nearly the full width`，只在兩個 cluster 中間留 ~1/4 畫面的紙縫。
 
 範例（大腦 → 眼睛／燈泡 → 鉛筆）：
 
@@ -72,9 +78,9 @@ at the bottom. Small decorative details: tiny stars, dashes, a soft ground line.
 
 - [ ] **線深色、粗、連續**（引擎靠這層墨線抽骨架；細灰線會讓筆跡斷斷續續）
 - [ ] **沒有文字／字母／數字／標籤**（模型很愛偷加偽文字，一定要放大看）
-- [ ] 主體 2–4 個、彼此分開、中間有明顯留白
+- [ ] 主體 2–4 個、彼此分開、中間有明顯紙縫（~1/4 畫面）
+- [ ] **構圖填滿**：主體佔畫面大部分寬度、四周沒有大片空白（主體不要貼死邊，留 2–3% 邊距就好）
 - [ ] 背景單一暖米黃、沒有紋理或漸層（`--paper auto` 由四角取樣）
-- [ ] 主體不貼邊（渲染會留 4.5% 邊界＋字幕帶）
 - [ ] 配色 ≤ 3 個強調色、色塊平塗或很淡的渲染
 - [ ] 有「設計感」：有小裝飾（星點、短線、地面線）、粗細一致、不是散落的 icon
 
@@ -86,7 +92,8 @@ at the bottom. Small decorative details: tiny stars, dashes, a soft ground line.
 | 線太細、很淡 | 換 preset A：`bold dark charcoal marker outlines, confident uniform line weight`（不要用 `thin pencil sketch`） |
 | 顏色太淡、太花 | `flat muted color fills`、`Limited palette: charcoal, cream, coral red, mustard yellow, teal` |
 | 出現偽文字／亂碼 | 重生，並在句尾加 `(NO letters, NO digits, NO characters, no boxed symbols)`；還是有就換題材 |
-| 兩個主體黏在一起 | `two clearly separated clusters with big empty space between them`（並把元素描述分開寫） |
+| 兩個主體黏在一起 | `two clearly separated clusters with a clear gap of plain paper between them (about 1/4 of the frame)`（並把元素描述分開寫） |
+| 主體太小、四周一堆空白 | 刪 `generous whitespace`，加 `COMPACT composition that fills the whole frame, subjects span nearly the full width`（引擎也會自動 trim 外圍） |
 | 畫面太滿 | `generous whitespace, minimal background`，刪掉多餘元素 |
 | 主題看不懂 | 用更具體的名詞＋動作（`a big friendly eye` 而不是 `vision`） |
 | 一片深色 | 換 `flat muted color fills`／減少色塊面積（深色會被當墨線） |
